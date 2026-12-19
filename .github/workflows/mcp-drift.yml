@@ -53,12 +53,12 @@ jobs:
         run: sed -i "s/YOUR_EMAIL/${CONTACT_EMAIL:-unknown}/" mcp_drift_crawler.py
 
       - name: Daily snapshot
-        timeout-minutes: 90
+        timeout-minutes: 330
         continue-on-error: true
         if: github.event_name == 'schedule' || inputs.mode == 'daily'
         run: |
           python mcp_drift_crawler.py snapshot-registry
-          timeout 75m python mcp_drift_crawler.py snapshot-remote --concurrency 25 --timeout 20 || echo "remote snapshot stopped early; partial data kept"
+          python mcp_drift_crawler.py snapshot-remote --concurrency 100 --timeout 30
 
       # Changes are recorded as they are found (only when a tool's hash changes),
       # so no separate diff step is needed. This prints the running totals to the log.
