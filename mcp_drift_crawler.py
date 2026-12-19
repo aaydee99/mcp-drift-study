@@ -319,7 +319,18 @@ async def backfill_npm(max_servers, max_versions):
 
 # ---------- 3. live remote servers ----------
 
-async def snapshot_remote():
+async def _list_remote(url, per_server_timeout):
+    async def go():
+        async with _http_client(url) as streams:
+            read, write = streams[0], streams[1]
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                return (await session.list_tools()).tools
+    return await asyncio.wait_for(go(), per_server_timeout)
+
+
+async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=None):
+    """Ask every public remote server for its tool list, many at a time, each with a hard time limit."""
     state = State()
     out = DATA / "tools" / "remote.jsonl"
     urls = {}
@@ -327,19 +338,29 @@ async def snapshot_remote():
         for rem in s.get("remotes") or []:
             if rem.get("type") == "streamable-http" and not rem.get("headers"):
                 urls.setdefault(rem["url"].rstrip("/"), s.get("name"))  # canonical ID = URL, once
-    for url, name in urls.items():
-        try:
-            async with _http_client(url) as streams:
-                read, write = streams[0], streams[1]
-                async with ClientSession(read, write) as session:
-                    await asyncio.wait_for(session.initialize(), 30)
-                    tools = (await asyncio.wait_for(session.list_tools(), 30)).tools
-            c = record_tools(state, "remote", url, today(), tools, out, full_snapshot=True)
-            print(f"ok   {url}: {c}")
-        except Exception as e:
-            append_jsonl(DATA / "errors" / "remote.jsonl", {"server_id": url, "at": now(), "error": repr(e)[:500]})
-            print(f"fail {url}: {e!r}"[:200])
+    items = list(urls.items())[: max_servers or None]
+    sem = asyncio.Semaphore(concurrency)
+    ok = fail = 0
+
+    async def one(url):
+        nonlocal ok, fail
+        async with sem:
+            try:
+                tools = await _list_remote(url, per_server_timeout)
+                c = record_tools(state, "remote", url, today(), tools, out, full_snapshot=True)
+                ok += 1
+                print(f"ok   {url}: {c}", flush=True)
+            except BaseException as e:  # includes timeouts and task-group errors from the SDK
+                if isinstance(e, (KeyboardInterrupt, SystemExit)):
+                    raise
+                fail += 1
+                append_jsonl(DATA / "errors" / "remote.jsonl",
+                             {"server_id": url, "at": now(), "error": repr(e)[:300]})
+
+    print(f"probing {len(items)} remote servers, {concurrency} at a time, {per_server_timeout}s each", flush=True)
+    await asyncio.gather(*(one(u) for u, _ in items))
     state.save()
+    print(f"remote snapshot done: {ok} answered, {fail} failed or timed out", flush=True)
 
 
 # ---------- 4. report and dedupe ----------
@@ -385,7 +406,10 @@ if __name__ == "__main__":
     b = sub.add_parser("backfill-npm")
     b.add_argument("--max-servers", type=int, default=20)
     b.add_argument("--max-versions", type=int, default=10)
-    sub.add_parser("snapshot-remote")
+    r = sub.add_parser("snapshot-remote")
+    r.add_argument("--concurrency", type=int, default=25)
+    r.add_argument("--timeout", type=int, default=20)
+    r.add_argument("--max-servers", type=int, default=None)
     sub.add_parser("report")
     d = sub.add_parser("dedupe")
     d.add_argument("file")
@@ -396,7 +420,7 @@ if __name__ == "__main__":
     elif a.cmd == "backfill-npm":
         asyncio.run(backfill_npm(a.max_servers, a.max_versions))
     elif a.cmd == "snapshot-remote":
-        asyncio.run(snapshot_remote())
+        asyncio.run(snapshot_remote(a.concurrency, a.timeout, a.max_servers))
     elif a.cmd == "report":
         report()
     elif a.cmd == "dedupe":

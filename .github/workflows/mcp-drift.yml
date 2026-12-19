@@ -53,10 +53,12 @@ jobs:
         run: sed -i "s/YOUR_EMAIL/${CONTACT_EMAIL:-unknown}/" mcp_drift_crawler.py
 
       - name: Daily snapshot
+        timeout-minutes: 90
+        continue-on-error: true
         if: github.event_name == 'schedule' || inputs.mode == 'daily'
         run: |
           python mcp_drift_crawler.py snapshot-registry
-          python mcp_drift_crawler.py snapshot-remote || echo "some remote servers failed (logged)"
+          timeout 75m python mcp_drift_crawler.py snapshot-remote --concurrency 25 --timeout 20 || echo "remote snapshot stopped early; partial data kept"
 
       # Changes are recorded as they are found (only when a tool's hash changes),
       # so no separate diff step is needed. This prints the running totals to the log.
@@ -65,15 +67,19 @@ jobs:
         run: python mcp_drift_crawler.py report
 
       - name: npm backfill (Docker is preinstalled on ubuntu-latest)
+        timeout-minutes: 300
+        continue-on-error: true
         if: inputs.mode == 'backfill'
         run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
 
       # Change logs stay small because unchanged tools are never re-written.
       # Only the daily registry copies are compressed once they are older than today.
       - name: Compress old registry snapshots
+        if: always()
         run: find data/registry -name "20*.jsonl" ! -name "$(date -u +%F).jsonl" -exec gzip -f {} \; 2>/dev/null || true
 
       - name: Commit data
+        if: always()
         run: |
           git config user.name  "mcp-drift-bot"
           git config user.email "mcp-drift-bot@users.noreply.github.com"
