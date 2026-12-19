@@ -28,6 +28,9 @@ import asyncio
 import datetime as dt
 import hashlib
 import json
+import logging
+import sys
+from collections import Counter
 import os
 import re
 import subprocess
@@ -51,12 +54,90 @@ DATA = Path("data")
 UA = {"User-Agent": "mcp-drift-study (university research; contact: YOUR_EMAIL)"}
 
 
+# ---------- logging ----------
+
+log = logging.getLogger("mcp-drift")
+
+
+def setup_logging(command):
+    """Log to the console and to data/logs/<date>_<command>.log, with UTC timestamps."""
+    logdir = DATA / "logs"
+    logdir.mkdir(parents=True, exist_ok=True)
+    fmt = logging.Formatter("%(asctime)sZ %(levelname)-7s %(message)s", "%Y-%m-%d %H:%M:%S")
+    fmt.converter = time.gmtime
+    log.setLevel(logging.INFO)
+    log.handlers.clear()
+    for h in (logging.StreamHandler(sys.stdout), logging.FileHandler(logdir / f"{today()}_{command}.log", encoding="utf-8")):
+        h.setFormatter(fmt)
+        log.addHandler(h)
+    log.info("=== %s started (crawler log file: %s) ===", command, logdir / f"{today()}_{command}.log")
+
+
+def classify_error(e):
+    """Short, groupable reason for a failure, used in logs and summaries."""
+    text = repr(e).lower()
+    if isinstance(e, asyncio.TimeoutError) or "timeout" in text or "timed out" in text:
+        return "timeout"
+    for code, name in (("401", "needs auth (401)"), ("403", "forbidden (403)"), ("404", "not found (404)"),
+                       ("405", "method not allowed (405)"), ("429", "rate limited (429)")):
+        if re.search(rf"(?<!\d){code}(?!\d)", text):
+            return name
+    if re.search(r"(?<!\d)5\d\d(?!\d)", text) and "status" in text:
+        return "server error (5xx)"
+    if "connect" in text or "name or service" in text or "nodename" in text or "ssl" in text:
+        return "connection failed"
+    if "docker" in text or "calledprocesserror" in text:
+        return "install or start failed"
+    return type(e).__name__
+
+
+class Progress:
+    """Logs a progress line every `every` items: done/total, ok/failed, rate and time left."""
+
+    def __init__(self, total, label, every=100):
+        self.total, self.label, self.every = total, label, every
+        self.done = self.ok = self.fail = 0
+        self.reasons = Counter()
+        self.start = time.monotonic()
+
+    def tick(self, ok, reason=None):
+        self.done += 1
+        if ok:
+            self.ok += 1
+        else:
+            self.fail += 1
+            self.reasons[reason or "unknown"] += 1
+        if self.done % self.every == 0 or self.done == self.total:
+            el = time.monotonic() - self.start
+            rate = self.done / el if el else 0
+            left = (self.total - self.done) / rate if rate else 0
+            log.info("%s progress: %d/%d (%.0f%%) | ok %d | failed %d | %.1f/s | ~%s left",
+                     self.label, self.done, self.total, 100 * self.done / max(self.total, 1),
+                     self.ok, self.fail, rate, fmt_secs(left))
+
+    def elapsed(self):
+        return time.monotonic() - self.start
+
+
+def fmt_secs(x):
+    x = int(x)
+    return f"{x // 3600}h{(x % 3600) // 60:02d}m" if x >= 3600 else f"{x // 60}m{x % 60:02d}s"
+
+
+def step_summary(markdown):
+    """Append markdown to the GitHub Actions run page (no-op outside Actions)."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(markdown + "\n")
+
+
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
 def today():
-    return dt.date.today().isoformat()
+    return dt.datetime.now(dt.timezone.utc).date().isoformat()
 
 
 # ---------- storage helpers ----------
@@ -186,14 +267,29 @@ def record_tools(state: State, source, server_id, version, tools, out_path: Path
 def snapshot_registry():
     state = State()
     servers, cursor = [], None
+    t0 = time.monotonic()
+    page = 0
+    log.info("fetching the official MCP Registry: %s/v0.1/servers", REGISTRY)
     with httpx.Client(headers=UA, timeout=30) as c:
         while True:
             params = {"limit": 100}
             if cursor:
                 params["cursor"] = cursor
-            r = c.get(f"{REGISTRY}/v0.1/servers", params=params)
-            r.raise_for_status()
+            for attempt in range(1, 4):
+                try:
+                    r = c.get(f"{REGISTRY}/v0.1/servers", params=params)
+                    r.raise_for_status()
+                    break
+                except Exception as e:
+                    log.warning("registry page %d attempt %d failed: %s", page + 1, attempt, classify_error(e))
+                    if attempt == 3:
+                        log.error("registry page %d failed 3 times; stopping with %d entries", page + 1, len(servers))
+                        raise
+                    time.sleep(5 * attempt)
             body = r.json()
+            page += 1
+            if page % 20 == 0:
+                log.info("registry: %d pages, %d entries so far", page, len(servers) + len(body.get("servers", [])))
             servers.extend(body.get("servers", []))
             cursor = body.get("metadata", {}).get("nextCursor")
             if not cursor:
@@ -227,7 +323,11 @@ def snapshot_registry():
             changes += 1
         state.registry_status[name] = status
     state.save()
-    print(f"saved {len(uniq)} unique registry entries to {out}; {changes} status changes")
+    remotes = sum(1 for v in uniq.values() for r in (v.get("server", v).get("remotes") or []))
+    npm = sum(1 for v in uniq.values() for p in (v.get("server", v).get("packages") or []) if p.get("registryType") == "npm")
+    log.info("registry done in %s: %d pages, %d entries, %d unique servers, %d npm packages, %d remote endpoints, %d status changes -> %s",
+             fmt_secs(time.monotonic() - t0), page, len(servers), len(uniq), npm, remotes, changes, out)
+    step_summary(f"### Registry snapshot\n| Pages | Entries | Unique servers | npm packages | Remote endpoints | Status changes |\n|---|---|---|---|---|---|\n| {page} | {len(servers)} | {len(uniq)} | {npm} | {remotes} | {changes} |\n")
 
 
 def registry_entries(date=None):
@@ -295,10 +395,19 @@ async def backfill_npm(max_servers, max_versions):
         for p in s.get("packages") or []:
             if p.get("registryType") == "npm" and p["identifier"] not in [x["identifier"] for x in packages]:
                 packages.append(p)  # canonical ID = npm package name, listed once
+    log.info("npm backfill: %d npm packages in the registry; this run takes up to %d servers x %d versions",
+             len(packages), max_servers, max_versions)
     for p in packages:
         pkg = p["identifier"]
+        try:
+            versions = npm_versions(pkg)
+        except Exception as e:
+            log.warning("skip  %s  could not read npm versions: %s", pkg, classify_error(e))
+            continue
+        log.info("package %s: %d published versions, %d new to capture", pkg, len(versions),
+                 sum(1 for v, _ in versions[-max_versions:] if f"{pkg}@{v}" not in state.versions))
         # Oldest first, so "changed" always means "changed from the previous version".
-        for version, published in npm_versions(pkg)[-max_versions:]:
+        for version, published in versions[-max_versions:]:
             pv = f"{pkg}@{version}"
             if pv in state.versions:
                 continue  # already captured on an earlier run
@@ -306,10 +415,10 @@ async def backfill_npm(max_servers, max_versions):
                 tools = await capture_npm_version(pkg, version, dummy_env(p))
                 c = record_tools(state, "npm", pkg, version, tools, out,
                                  published_at=published, full_snapshot=True)
-                print(f"ok   {pv}: {c}")
+                log.info("ok    %s  tools=%d  %s", pv, len(tools), {k: v for k, v in c.items() if v})
             except Exception as e:
                 append_jsonl(errors, {"server_id": pkg, "version": version, "at": now(), "error": repr(e)[:500]})
-                print(f"fail {pv}: {e!r}"[:200])
+                log.warning("fail  %s  reason=%s  %s", pv, classify_error(e), repr(e)[:160])
             state.versions.add(pv)  # failures are also marked, so they are not retried forever
             state.save()            # saved after every version, so a stopped job loses nothing
         done += 1
@@ -340,27 +449,42 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
                 urls.setdefault(rem["url"].rstrip("/"), s.get("name"))  # canonical ID = URL, once
     items = list(urls.items())[: max_servers or None]
     sem = asyncio.Semaphore(concurrency)
-    ok = fail = 0
+    prog = Progress(len(items), "remote", every=100)
+    counts = Counter()
 
     async def one(url):
-        nonlocal ok, fail
         async with sem:
             try:
                 tools = await _list_remote(url, per_server_timeout)
                 c = record_tools(state, "remote", url, today(), tools, out, full_snapshot=True)
-                ok += 1
-                print(f"ok   {url}: {c}", flush=True)
+                counts.update({k: v for k, v in c.items()})
+                changed = {k: v for k, v in c.items() if v and k != "same"}
+                if changed:
+                    log.info("CHANGE %s  tools=%d  %s", url, len(tools), changed)
+                prog.tick(True)
             except BaseException as e:  # includes timeouts and task-group errors from the SDK
                 if isinstance(e, (KeyboardInterrupt, SystemExit)):
                     raise
-                fail += 1
+                reason = classify_error(e)
                 append_jsonl(DATA / "errors" / "remote.jsonl",
-                             {"server_id": url, "at": now(), "error": repr(e)[:300]})
+                             {"server_id": url, "at": now(), "reason": reason, "error": repr(e)[:300]})
+                prog.tick(False, reason)
 
-    print(f"probing {len(items)} remote servers, {concurrency} at a time, {per_server_timeout}s each", flush=True)
+    log.info("remote snapshot: probing %d public endpoints (no login), %d at a time, %ds limit each",
+             len(items), concurrency, per_server_timeout)
     await asyncio.gather(*(one(u) for u, _ in items))
     state.save()
-    print(f"remote snapshot done: {ok} answered, {fail} failed or timed out", flush=True)
+    log.info("remote snapshot done in %s: %d answered, %d failed", fmt_secs(prog.elapsed()), prog.ok, prog.fail)
+    log.info("tool events: new=%d changed=%d removed=%d re-added=%d unchanged=%d",
+             counts["new"], counts["changed"], counts["removed"], counts["readded"], counts["same"])
+    for reason, n in prog.reasons.most_common():
+        log.info("failure reason: %-28s %d", reason, n)
+    rows = "\n".join(f"| {r} | {n} |" for r, n in prog.reasons.most_common())
+    step_summary(f"### Remote snapshot\n| Endpoints | Answered | Failed | Duration |\n|---|---|---|---|\n"
+                 f"| {len(items)} | {prog.ok} | {prog.fail} | {fmt_secs(prog.elapsed())} |\n\n"
+                 f"| New tools | Changed | Removed | Re-added | Unchanged |\n|---|---|---|---|---|\n"
+                 f"| {counts['new']} | {counts['changed']} | {counts['removed']} | {counts['readded']} | {counts['same']} |\n\n"
+                 f"| Failure reason | Count |\n|---|---|\n{rows}\n")
 
 
 # ---------- 4. report and dedupe ----------
@@ -372,14 +496,18 @@ def report():
         events[r["event"]] = events.get(r["event"], 0) + 1
     defs = [r["sha256"] for r in rows if r.get("sha256")]
     servers = {r["server_id"] for r in rows}
-    print(json.dumps({
+    stats = {
         "servers": len(servers),
         "events": events,
         "definition_rows": len(defs),
         "unique_definitions": len(set(defs)),  # forks/copies with identical tools count once
         "duplicate_rows_by_hash": len(defs) - len(set(defs)),
         "status_changes": len(load_jsonl(DATA / "registry" / "status_changes.jsonl")),
-    }, indent=2))
+    }
+    for k, v in stats.items():
+        log.info("report: %-24s %s", k, v)
+    step_summary("### Dataset so far\n| Measure | Value |\n|---|---|\n" + "\n".join(f"| {k} | {v} |" for k, v in stats.items()))
+
 
 
 def dedupe(path):
@@ -396,7 +524,20 @@ def dedupe(path):
     tmp = p.with_suffix(".tmp")
     tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept), encoding="utf-8")
     os.replace(tmp, p)
-    print(f"{p}: kept {len(kept)}, removed {len(rows) - len(kept)} duplicates")
+    log.info("%s: kept %d, removed %d duplicates", p, len(kept), len(rows) - len(kept))
+
+
+def _run(a):
+    if a.cmd == "snapshot-registry":
+        snapshot_registry()
+    elif a.cmd == "backfill-npm":
+        asyncio.run(backfill_npm(a.max_servers, a.max_versions))
+    elif a.cmd == "snapshot-remote":
+        asyncio.run(snapshot_remote(a.concurrency, a.timeout, a.max_servers))
+    elif a.cmd == "report":
+        report()
+    elif a.cmd == "dedupe":
+        dedupe(a.file)
 
 
 if __name__ == "__main__":
@@ -414,14 +555,13 @@ if __name__ == "__main__":
     d = sub.add_parser("dedupe")
     d.add_argument("file")
     a = ap.parse_args()
+    setup_logging(a.cmd)
+    _t0 = time.monotonic()
+    try:
+        _run(a)
+    except Exception:
+        log.exception("%s crashed", a.cmd)
+        raise
+    finally:
+        log.info("=== %s finished in %s ===", a.cmd, fmt_secs(time.monotonic() - _t0))
 
-    if a.cmd == "snapshot-registry":
-        snapshot_registry()
-    elif a.cmd == "backfill-npm":
-        asyncio.run(backfill_npm(a.max_servers, a.max_versions))
-    elif a.cmd == "snapshot-remote":
-        asyncio.run(snapshot_remote(a.concurrency, a.timeout, a.max_servers))
-    elif a.cmd == "report":
-        report()
-    elif a.cmd == "dedupe":
-        dedupe(a.file)
