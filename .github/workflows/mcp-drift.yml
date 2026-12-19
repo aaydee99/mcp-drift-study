@@ -76,7 +76,7 @@ jobs:
       # Only the daily registry copies are compressed once they are older than today.
       - name: Compress old registry snapshots
         if: always()
-        run: find data/registry -name "20*.jsonl" ! -name "$(date -u +%F).jsonl" -exec gzip -f {} \; 2>/dev/null || true
+        run: find data -name "*.jsonl" -exec gzip -f {} \; 2>/dev/null || true   # leftovers from older versions
 
       - name: Commit data
         if: always()
@@ -86,7 +86,8 @@ jobs:
           git add data
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
           git commit -m "data: ${{ inputs.mode || 'daily' }} crawl $(date -u +%F)"
-          git pull --rebase
+          git checkout -- mcp_drift_crawler.py   # undo the contact-email edit so the pull is clean
+          git pull --rebase --autostash
           git push
 
       - name: Keep the schedule alive (public repos pause schedules after 60 quiet days)

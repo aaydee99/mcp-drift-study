@@ -26,6 +26,7 @@ Requirements: pip install mcp httpx ; Docker for backfill-npm
 import argparse
 import asyncio
 import datetime as dt
+import gzip
 import hashlib
 import json
 import logging
@@ -75,6 +76,8 @@ def setup_logging(command):
 
 def classify_error(e):
     """Short, groupable reason for a failure, used in logs and summaries."""
+    while isinstance(e, BaseExceptionGroup) and e.exceptions:  # the MCP SDK wraps the real error
+        e = e.exceptions[0]
     text = repr(e).lower()
     if isinstance(e, asyncio.TimeoutError) or "timeout" in text or "timed out" in text:
         return "timeout"
@@ -119,6 +122,12 @@ class Progress:
         return time.monotonic() - self.start
 
 
+def _root(e):
+    while isinstance(e, BaseExceptionGroup) and e.exceptions:
+        e = e.exceptions[0]
+    return repr(e)
+
+
 def fmt_secs(x):
     x = int(x)
     return f"{x // 3600}h{(x % 3600) // 60:02d}m" if x >= 3600 else f"{x // 60}m{x % 60:02d}s"
@@ -142,23 +151,39 @@ def today():
 
 # ---------- storage helpers ----------
 
+# All data files are gzipped (.gz): GitHub refuses files over 100 MB, and JSON compresses ~10x.
+# Appending to a .gz file adds a new gzip member, which every reader handles as one stream.
+
+def _open(path: Path, mode):
+    return gzip.open(path, mode + "t", encoding="utf-8") if path.suffix == ".gz" else path.open(mode, encoding="utf-8")
+
+
 def append_jsonl(path: Path, rec: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
+    with _open(path, "a") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def append_many(path: Path, recs):
+    if not recs:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _open(path, "a") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in recs)
 
 
 def load_jsonl(path: Path):
     if not path.exists():
         return []
-    with path.open(encoding="utf-8") as f:
+    with _open(path, "r") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
 def write_json_atomic(path: Path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp = path.with_name(path.name + ".tmp")
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, path)
 
 
@@ -166,11 +191,31 @@ class State:
     """Remembers the last hash of every tool and which npm versions were already captured."""
 
     def __init__(self, path=None):
-        self.path = path or DATA / "state.json"
-        raw = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+        self.path = path or DATA / "state.json.gz"
+        raw = {}
+        if self.path.exists():
+            with gzip.open(self.path, "rt", encoding="utf-8") as f:
+                raw = json.load(f)
         self.tools = raw.get("tools", {})              # "source|server|tool" -> {sha256, first_seen, last_seen}
         self.versions = set(raw.get("versions", []))   # "pkg@version"
         self.registry_status = raw.get("registry_status", {})  # server name -> status
+
+        self._by_prefix = None
+
+    def _prefix(self, key):
+        return key.rsplit("|", 1)[0] + "|"
+
+    def index(self, key):
+        if self._by_prefix is not None:
+            self._by_prefix.setdefault(self._prefix(key), set()).add(key)
+
+    def keys_for(self, prefix):
+        """Tool keys of one server, without scanning every key (fast with 100k+ tools)."""
+        if self._by_prefix is None:
+            self._by_prefix = {}
+            for k in self.tools:
+                self._by_prefix.setdefault(self._prefix(k), set()).add(k)
+        return self._by_prefix.get(prefix, set())
 
     def save(self):
         write_json_atomic(self.path, {
@@ -227,11 +272,16 @@ def record_tools(state: State, source, server_id, version, tools, out_path: Path
     Returns counts.
     """
     counts = {"new": 0, "changed": 0, "readded": 0, "same": 0, "removed": 0}
+    counts["duplicate_name"] = 0
     ts = now()
     seen = set()
+    rows = []
     for t in tools:
         view, h = tool_view(t)
         key = f"{source}|{server_id}|{view['name']}"
+        if key in seen:  # some servers list the same tool name twice; keep the first
+            counts["duplicate_name"] += 1
+            continue
         seen.add(key)
         prev = state.tools.get(key)
         if prev and prev["sha256"] == h and not prev.get("removed"):
@@ -239,26 +289,28 @@ def record_tools(state: State, source, server_id, version, tools, out_path: Path
             counts["same"] += 1
             continue
         event = "new" if not prev else ("readded" if prev.get("removed") else "changed")
-        append_jsonl(out_path, {
+        rows.append({
             "event": event, "source": source, "server_id": server_id, "version": version,
             "captured_at": ts, "published_at": published_at,
             "tool": view["name"], "description": view["description"],
             "input_schema": view["input_schema"], "sha256": h,
             "prev_sha256": prev["sha256"] if prev else None,
         })
+        state.index(key)
         state.tools[key] = {"sha256": h, "first_seen": ts if not prev else prev["first_seen"], "last_seen": ts}
         counts[event] += 1
     if full_snapshot:
         prefix = f"{source}|{server_id}|"
-        for key in [k for k in state.tools if k.startswith(prefix) and k not in seen]:
+        for key in [k for k in state.keys_for(prefix) if k not in seen]:
             if state.tools[key].get("removed"):
                 continue
-            append_jsonl(out_path, {
+            rows.append({
                 "event": "removed", "source": source, "server_id": server_id, "version": version,
                 "captured_at": ts, "tool": key[len(prefix):], "prev_sha256": state.tools[key]["sha256"],
             })
             state.tools[key]["removed"] = ts
             counts["removed"] += 1
+    append_many(out_path, rows)
     return counts
 
 
@@ -297,14 +349,14 @@ def snapshot_registry():
             time.sleep(1)  # the registry asks for infrequent, polite scraping
 
     # One file per day, REWRITTEN (not appended), so a second run that day makes no duplicates.
-    out = DATA / "registry" / f"{today()}.jsonl"
+    out = DATA / "registry" / f"{today()}.jsonl.gz"
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".tmp")
+    tmp = out.with_name(out.name + ".tmp")
     uniq = {}
     for s in servers:
         inner = s.get("server", s)
         uniq[(inner.get("name"), inner.get("version"))] = s  # same name+version listed twice -> kept once
-    with tmp.open("w", encoding="utf-8") as f:
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
         for s in uniq.values():
             f.write(json.dumps(s, ensure_ascii=False) + "\n")
     os.replace(tmp, out)
@@ -318,21 +370,21 @@ def snapshot_registry():
         name = inner.get("name")
         old = state.registry_status.get(name)
         if old is not None and old != status:
-            append_jsonl(DATA / "registry" / "status_changes.jsonl",
+            append_jsonl(DATA / "registry" / "status_changes.jsonl.gz",
                          {"server": name, "from": old, "to": status, "seen_at": now()})
             changes += 1
         state.registry_status[name] = status
     state.save()
     remotes = sum(1 for v in uniq.values() for r in (v.get("server", v).get("remotes") or []))
     npm = sum(1 for v in uniq.values() for p in (v.get("server", v).get("packages") or []) if p.get("registryType") == "npm")
-    log.info("registry done in %s: %d pages, %d entries, %d unique servers, %d npm packages, %d remote endpoints, %d status changes -> %s",
+    log.info("registry done in %s: %d pages, %d entries, %d unique name+version, %d npm packages, %d remote endpoints, %d status changes -> %s",
              fmt_secs(time.monotonic() - t0), page, len(servers), len(uniq), npm, remotes, changes, out)
     step_summary(f"### Registry snapshot\n| Pages | Entries | Unique servers | npm packages | Remote endpoints | Status changes |\n|---|---|---|---|---|---|\n| {page} | {len(servers)} | {len(uniq)} | {npm} | {remotes} | {changes} |\n")
 
 
 def registry_entries(date=None):
     date = date or today()
-    for s in load_jsonl(DATA / "registry" / f"{date}.jsonl"):
+    for s in load_jsonl(DATA / "registry" / f"{date}.jsonl.gz"):
         yield s.get("server", s)
 
 
@@ -388,8 +440,8 @@ def npm_versions(pkg):
 
 async def backfill_npm(max_servers, max_versions):
     state = State()
-    out = DATA / "tools" / "npm.jsonl"
-    errors = DATA / "errors" / "npm.jsonl"
+    out = DATA / "tools" / "npm.jsonl.gz"
+    errors = DATA / "errors" / "npm.jsonl.gz"
     done, packages = 0, []
     for s in registry_entries():
         for p in s.get("packages") or []:
@@ -441,7 +493,7 @@ async def _list_remote(url, per_server_timeout):
 async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=None):
     """Ask every public remote server for its tool list, many at a time, each with a hard time limit."""
     state = State()
-    out = DATA / "tools" / "remote.jsonl"
+    out = DATA / "tools" / "remote.jsonl.gz"
     urls = {}
     for s in registry_entries():
         for rem in s.get("remotes") or []:
@@ -466,8 +518,8 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
                 if isinstance(e, (KeyboardInterrupt, SystemExit)):
                     raise
                 reason = classify_error(e)
-                append_jsonl(DATA / "errors" / "remote.jsonl",
-                             {"server_id": url, "at": now(), "reason": reason, "error": repr(e)[:300]})
+                append_jsonl(DATA / "errors" / "remote.jsonl.gz",
+                             {"server_id": url, "at": now(), "reason": reason, "error": _root(e)[:300]})
                 prog.tick(False, reason)
 
     log.info("remote snapshot: probing %d public endpoints (no login), %d at a time, %ds limit each",
@@ -490,7 +542,7 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
 # ---------- 4. report and dedupe ----------
 
 def report():
-    rows = load_jsonl(DATA / "tools" / "npm.jsonl") + load_jsonl(DATA / "tools" / "remote.jsonl")
+    rows = load_jsonl(DATA / "tools" / "npm.jsonl.gz") + load_jsonl(DATA / "tools" / "remote.jsonl.gz")
     events = {}
     for r in rows:
         events[r["event"]] = events.get(r["event"], 0) + 1
@@ -502,7 +554,7 @@ def report():
         "definition_rows": len(defs),
         "unique_definitions": len(set(defs)),  # forks/copies with identical tools count once
         "duplicate_rows_by_hash": len(defs) - len(set(defs)),
-        "status_changes": len(load_jsonl(DATA / "registry" / "status_changes.jsonl")),
+        "status_changes": len(load_jsonl(DATA / "registry" / "status_changes.jsonl.gz")),
     }
     for k, v in stats.items():
         log.info("report: %-24s %s", k, v)
@@ -521,8 +573,9 @@ def dedupe(path):
         if key not in seen:
             seen.add(key)
             kept.append(r)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept), encoding="utf-8")
+    tmp = p.with_name(p.name + ".tmp")
+    with (gzip.open(tmp, "wt", encoding="utf-8") if p.suffix == ".gz" else tmp.open("w", encoding="utf-8")) as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in kept)
     os.replace(tmp, p)
     log.info("%s: kept %d, removed %d duplicates", p, len(kept), len(rows) - len(kept))
 
