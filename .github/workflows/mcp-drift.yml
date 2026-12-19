@@ -1,0 +1,89 @@
+# Put this file at .github/workflows/mcp-drift.yml in your repo.
+# Put mcp_drift_crawler.py in the repo root.
+#
+# Daily job  : registry snapshot + remote snapshot; only real changes are written; committed to the repo.
+# data/state.json (last hash per tool, versions already captured) is committed too:
+# it is what stops duplicates across runs, so never delete it.
+# Manual job : npm backfill (Actions tab -> "MCP drift crawler" -> Run workflow -> mode = backfill).
+
+name: MCP drift crawler
+
+on:
+  schedule:
+    - cron: "17 3 * * *"        # once a day, 03:17 UTC (off the hour: :00 runs get delayed most)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily or backfill"
+        default: "daily"
+        type: choice
+        options: [daily, backfill]
+      max_servers:
+        description: "backfill: how many npm servers"
+        default: "50"
+      max_versions:
+        description: "backfill: how many past versions per server"
+        default: "20"
+
+permissions:
+  contents: write              # to commit the data
+  actions: write               # for the keep-alive step
+
+concurrency:
+  group: mcp-drift             # never run two crawls at once (avoids commit clashes)
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350       # GitHub-hosted jobs stop at 6 hours
+    env:
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}   # set in Settings -> Secrets and variables -> Actions -> Variables
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install mcp httpx
+
+      - name: Put contact email in the User-Agent
+        run: sed -i "s/YOUR_EMAIL/${CONTACT_EMAIL:-unknown}/" mcp_drift_crawler.py
+
+      - name: Daily snapshot
+        if: github.event_name == 'schedule' || inputs.mode == 'daily'
+        run: |
+          python mcp_drift_crawler.py snapshot-registry
+          python mcp_drift_crawler.py snapshot-remote || echo "some remote servers failed (logged)"
+
+      # Changes are recorded as they are found (only when a tool's hash changes),
+      # so no separate diff step is needed. This prints the running totals to the log.
+      - name: Report
+        if: always()
+        run: python mcp_drift_crawler.py report
+
+      - name: npm backfill (Docker is preinstalled on ubuntu-latest)
+        if: inputs.mode == 'backfill'
+        run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
+
+      # Change logs stay small because unchanged tools are never re-written.
+      # Only the daily registry copies are compressed once they are older than today.
+      - name: Compress old registry snapshots
+        run: find data/registry -name "20*.jsonl" ! -name "$(date -u +%F).jsonl" -exec gzip -f {} \; 2>/dev/null || true
+
+      - name: Commit data
+        run: |
+          git config user.name  "mcp-drift-bot"
+          git config user.email "mcp-drift-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "data: ${{ inputs.mode || 'daily' }} crawl $(date -u +%F)"
+          git pull --rebase
+          git push
+
+      - name: Keep the schedule alive (public repos pause schedules after 60 quiet days)
+        run: gh workflow enable mcp-drift.yml -R "$GITHUB_REPOSITORY" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
