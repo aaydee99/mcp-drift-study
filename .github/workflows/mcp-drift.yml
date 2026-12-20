@@ -1,23 +1,27 @@
-# Put this file at .github/workflows/mcp-drift.yml in your repo.
-# Put mcp_drift_crawler.py in the repo root.
+# Two jobs, on two separate GitHub machines:
+#   crawl   : downloads the registry and every public server's tools, then SAVES the raw data at once
+#             (release data-YYYY-MM-DD, plus the "state" release that the next crawl compares against).
+#   process : runs Llama on the saved data, saves the results (release "processed"), and sends the email.
+# Keeping them apart means a slow or crashed Llama run can never lose a day of crawled data.
 #
-# Daily job  : registry snapshot + remote snapshot; only real changes are written; committed to the repo.
-# data/state.json (last hash per tool, versions already captured) is committed too:
-# it is what stops duplicates across runs, so never delete it.
-# Manual job : npm backfill (Actions tab -> "MCP drift crawler" -> Run workflow -> mode = backfill).
+# Manual runs (Actions -> "MCP drift crawler" -> Run workflow):
+#   daily      crawl + process + email (same as the schedule)
+#   process    Llama + email on the latest saved day, no crawl
+#   email-test re-send the latest day's email, no crawl, no Llama
+#   backfill   npm version history (no Llama)
 
 name: MCP drift crawler
 
 on:
   schedule:
-    - cron: "17 3 * * *"        # once a day, 03:17 UTC (off the hour: :00 runs get delayed most)
+    - cron: "17 3 * * *"        # once a day, 03:17 UTC (GitHub may start scheduled runs late)
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily, backfill, email-test (re-send latest CSVs), or process (run Llama on the latest day without crawling)"
+        description: "daily, process (Llama on the latest day, no crawl), email-test, or backfill"
         default: "daily"
         type: choice
-        options: [daily, backfill, email-test, process]
+        options: [daily, process, email-test, backfill]
       llama_minutes:
         description: "how long Llama may run (minutes)"
         default: "180"
@@ -29,128 +33,159 @@ on:
         default: "20"
 
 permissions:
-  contents: write              # to commit the data
-  actions: write               # for the keep-alive step
+  contents: write              # releases and log commits
+  actions: write               # keep-alive step
 
 concurrency:
-  group: mcp-drift             # never run two crawls at once (avoids commit clashes)
+  group: mcp-drift             # never run two at once
   cancel-in-progress: false
 
 jobs:
   crawl:
+    if: github.event_name == 'schedule' || inputs.mode == 'daily' || inputs.mode == 'backfill'
     runs-on: ubuntu-latest
-    timeout-minutes: 355       # GitHub-hosted jobs stop at 6 hours
+    timeout-minutes: 355
     env:
       CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
-      MCP_AUTH_JSON: ${{ secrets.MCP_AUTH_JSON }}   # optional API keys; see README "Servers that need a login"   # set in Settings -> Secrets and variables -> Actions -> Variables
+      MCP_AUTH_JSON: ${{ secrets.MCP_AUTH_JSON }}   # optional API keys; see README
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Install dependencies
-        run: pip install mcp httpx pandas
+        run: pip install mcp httpx
 
-      # Big data files go to GitHub Releases (2 GB per file), not git (100 MB per file).
-      # The state file (last hash of every tool) is carried from run to run in release "state".
       - name: Get the state from the last run
         run: |
           mkdir -p data
-          gh release download state -p state.json.gz -D data -R "$GITHUB_REPOSITORY" || echo "no earlier state; this is the first run"
-        env:
-          GH_TOKEN: ${{ github.token }}
+          gh release download state -p state.json.gz -D data -R "$GITHUB_REPOSITORY" || echo "no earlier state; first run"
 
       - name: Put contact email in the User-Agent
         run: sed -i "s/YOUR_EMAIL/${CONTACT_EMAIL:-unknown}/" mcp_drift_crawler.py
 
       - name: Daily snapshot
+        if: github.event_name == 'schedule' || inputs.mode == 'daily'
         timeout-minutes: 330
         continue-on-error: true
-        if: github.event_name == 'schedule' || inputs.mode == 'daily'
         run: |
           python mcp_drift_crawler.py snapshot-registry
           python mcp_drift_crawler.py snapshot-remote --concurrency 100 --timeout 30
 
-      # Changes are recorded as they are found (only when a tool's hash changes),
-      # so no separate diff step is needed. This prints the running totals to the log.
+      - name: npm backfill
+        if: inputs.mode == 'backfill'
+        timeout-minutes: 300
+        continue-on-error: true
+        run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
+
       - name: Report
         if: always()
         run: python mcp_drift_crawler.py report
 
-      - name: npm backfill (Docker is preinstalled on ubuntu-latest)
-        timeout-minutes: 300
-        continue-on-error: true
-        if: inputs.mode == 'backfill'
-        run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
+      - name: Save the raw data and state to releases
+        if: always()
+        run: |
+          D=$(date -u +%F)
+          files=$(find data -name "*.gz" ! -name state.json.gz)
+          if [ -n "$files" ]; then
+            gh release view "data-$D" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+              gh release create "data-$D" -R "$GITHUB_REPOSITORY" --title "Crawl $D" --notes "Daily MCP crawl. Files are gzipped JSON Lines." --latest=false
+            gh release upload "data-$D" $files --clobber -R "$GITHUB_REPOSITORY"
+          fi
+          if [ -f data/state.json.gz ]; then
+            gh release view state -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+              gh release create state -R "$GITHUB_REPOSITORY" --title "Crawler state" --notes "Last known hash of every tool. Replaced after each run." --latest=false
+            gh release upload state data/state.json.gz --clobber -R "$GITHUB_REPOSITORY"
+          fi
 
-      # ---- Processing with Llama (runs on the GitHub machine's CPU; no GPU needed)
+      - name: Commit the logs
+        if: always()
+        run: |
+          git config user.name  "mcp-drift-bot"
+          git config user.email "mcp-drift-bot@users.noreply.github.com"
+          git checkout -- mcp_drift_crawler.py
+          git add data/logs
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "logs: crawl $(date -u +%F)"
+          git pull --rebase --autostash
+          git push
+
+      - name: Keep the schedule alive (public repos pause schedules after 60 quiet days)
+        run: gh workflow enable mcp-drift.yml -R "$GITHUB_REPOSITORY" || true
+
+  process:
+    needs: crawl
+    # runs after the crawl (even if part of it failed), or on its own in process / email-test mode
+    if: always() && inputs.mode != 'backfill'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install mcp httpx
+
+      - name: Fetch the latest saved day
+        run: |
+          TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '[.[].tagName|select(startswith("data-"))]|sort|last')
+          echo "using $TAG"; echo "DATA_DATE=${TAG#data-}" >> "$GITHUB_ENV"
+          mkdir -p data/tools data/errors data/registry processed
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "errors_remote_*" -D data/errors --clobber || true
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "status_changes_*" -D data/registry --clobber || true
+          if [ "${{ inputs.mode }}" != "email-test" ]; then
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "tools_remote_*" -D data/tools --clobber
+            gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber || echo "first processing run"
+          fi
+
       - name: Cache the Llama model
-        if: inputs.mode != 'email-test' && inputs.mode != 'backfill'
+        if: inputs.mode != 'email-test'
         uses: actions/cache@v4
         with:
           path: ~/.ollama/models
           key: ollama-llama3.2-3b
 
-      - name: Process mode - fetch the latest day's tools instead of crawling
-        if: inputs.mode == 'process'
-        run: |
-          TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName -q '[.[].tagName|select(startswith("data-"))]|sort|last')
-          echo "using $TAG"; echo "DATA_DATE=${TAG#data-}" >> "$GITHUB_ENV"
-          mkdir -p data/tools data/errors data/registry
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "tools_remote_*" -D data/tools --clobber
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "errors_remote_*" -D data/errors --clobber
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "status_changes_*" -D data/registry --clobber || true
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - name: Process the day's data with Llama
-        if: always() && inputs.mode != 'email-test' && inputs.mode != 'backfill'
-        timeout-minutes: 200
+      # Ollama gets 3 of the machine's 4 cores at low priority, so the runner itself stays responsive.
+      - name: Process with Llama
+        if: inputs.mode != 'email-test'
+        timeout-minutes: 230
         continue-on-error: true
+        env:
+          LLM_THREADS: "3"
         run: |
           set -o pipefail
+          mkdir -p data/logs
           curl -fsSL https://ollama.com/install.sh | sh
-          sudo systemctl stop ollama 2>/dev/null || true      # the installer may start its own copy
+          sudo systemctl stop ollama 2>/dev/null || true
           (nice -n 15 ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5
           ollama pull llama3.2:3b
-          mkdir -p processed
-          gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber || echo "first processing run"
           TOOLS=$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)
           nice -n 10 python analysis/process_daily.py --tools "$TOOLS" --store processed --model llama3.2:3b \
-            --minutes ${{ inputs.llama_minutes || 180 }} 2>&1 | tee -a "data/logs/$(date -u +%F)_llama.log"
-          pkill -f "ollama serve" || true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          LLM_THREADS: "3"
+            --minutes ${{ inputs.llama_minutes || 180 }} 2>&1 | tee -a "data/logs/${DATA_DATE}_llama.log"
+
+      - name: Stop Llama
+        if: always()
+        run: pkill -f "ollama serve" || true
 
       - name: Save the processed data
-        if: always() && inputs.mode != 'email-test' && inputs.mode != 'backfill'
+        if: always() && inputs.mode != 'email-test'
         run: |
-          [ -d processed ] && [ -n "$(ls processed)" ] || exit 0
+          [ -n "$(ls processed 2>/dev/null)" ] || exit 0
           gh release view processed -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create processed -R "$GITHUB_REPOSITORY" --title "Processed data (Llama labels)" \
               --notes "Research-ready files, updated after every daily run. Start with research_tools.csv.gz, research_changes.csv.gz and research_summary.csv." --latest=false
           gh release upload processed processed/* --clobber -R "$GITHUB_REPOSITORY"
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - name: Email test - fetch the latest day's files instead of crawling
-        if: inputs.mode == 'email-test'
-        run: |
-          TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName -q '[.[].tagName|select(startswith("data-"))]|sort|last')
-          echo "using $TAG"
-          echo "DATA_DATE=${TAG#data-}" >> "$GITHUB_ENV"
-          mkdir -p data/errors data/registry
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "errors_remote_*" -D data/errors --clobber
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "status_changes_*" -D data/registry --clobber || true
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - name: Make CSV files for email
         if: always()
-        run: python mcp_drift_crawler.py export-csv ${DATA_DATE:+--date $DATA_DATE}
+        run: |
+          python mcp_drift_crawler.py export-csv --date "$DATA_DATE"
+          gh release upload "data-$DATA_DATE" data/csv/*.csv --clobber -R "$GITHUB_REPOSITORY" || true
 
       - name: Email the CSV files
         if: always() && env.MAIL_USERNAME != ''
@@ -162,46 +197,22 @@ jobs:
           server_port: 465
           secure: true
           username: ${{ secrets.MAIL_USERNAME }}
-          password: ${{ secrets.MAIL_PASSWORD }}   # a Gmail App Password, not the normal password
+          password: ${{ secrets.MAIL_PASSWORD }}   # a Gmail App Password
           from: MCP drift crawler <${{ secrets.MAIL_USERNAME }}>
           to: ${{ vars.CONTACT_EMAIL }}
-          # Same subject plus the same In-Reply-To every day, so Gmail keeps all days in one thread.
+          # Same subject and In-Reply-To every day, so Gmail keeps all days in one thread.
           subject: MCP drift study - daily crawl results
           in_reply_to: <mcp-drift-study-daily@aaydee99.github.io>
           body: file://data/csv/email_body.txt
           attachments: data/csv/*.zip
 
-      - name: Upload the data files to a release for today
-        if: always() && inputs.mode != 'email-test' && inputs.mode != 'process'
-        run: |
-          D=$(date -u +%F)
-          files=$(find data -name "*.gz" ! -name state.json.gz; find data/csv -name "*.csv" 2>/dev/null)
-          if [ -n "$files" ]; then
-            gh release view "data-$D" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-              gh release create "data-$D" -R "$GITHUB_REPOSITORY" --title "Crawl $D" --notes "Daily MCP crawl. Files are gzipped JSON Lines." --latest=false
-            gh release upload "data-$D" $files --clobber -R "$GITHUB_REPOSITORY"
-          fi
-          if [ -f data/state.json.gz ]; then
-            gh release view state -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-              gh release create state -R "$GITHUB_REPOSITORY" --title "Crawler state" --notes "Last known hash of every tool. Replaced after each run." --latest=false
-            gh release upload state data/state.json.gz --clobber -R "$GITHUB_REPOSITORY"
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - name: Commit the logs
+      - name: Commit the Llama log
         if: always() && inputs.mode != 'email-test'
         run: |
           git config user.name  "mcp-drift-bot"
           git config user.email "mcp-drift-bot@users.noreply.github.com"
-          git checkout -- mcp_drift_crawler.py   # undo the contact-email edit
-          git add data/logs
+          git add data/logs 2>/dev/null || exit 0
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "logs: ${{ inputs.mode || 'daily' }} crawl $(date -u +%F)"
+          git commit -m "logs: Llama processing $DATA_DATE"
           git pull --rebase --autostash
           git push
-
-      - name: Keep the schedule alive (public repos pause schedules after 60 quiet days)
-        run: gh workflow enable mcp-drift.yml -R "$GITHUB_REPOSITORY" || true
-        env:
-          GH_TOKEN: ${{ github.token }}
