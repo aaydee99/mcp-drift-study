@@ -79,6 +79,16 @@ def classify_error(e):
     while isinstance(e, BaseExceptionGroup) and e.exceptions:  # the MCP SDK wraps the real error
         e = e.exceptions[0]
     text = repr(e).lower()
+    if type(e).__name__ == "MCPError":  # the server answered, but with an error; sort by its message
+        if any(w in text for w in ("auth", "unauthori", "api key", "apikey", "token", "credential", "forbidden")):
+            return "needs auth (MCP error)"
+        if "not found" in text:
+            return "not found (MCP error)"
+        if "server returned an error response" in text:
+            return "HTTP error response"
+        return "other MCP error"
+    if type(e).__name__ == "ValidationError":
+        return "malformed reply"
     if isinstance(e, asyncio.TimeoutError) or "timeout" in text or "timed out" in text:
         return "timeout"
     for code, name in (("401", "needs auth (401)"), ("403", "forbidden (403)"), ("404", "not found (404)"),
@@ -349,7 +359,7 @@ def snapshot_registry():
             time.sleep(1)  # the registry asks for infrequent, polite scraping
 
     # One file per day, REWRITTEN (not appended), so a second run that day makes no duplicates.
-    out = DATA / "registry" / f"{today()}.jsonl.gz"
+    out = DATA / "registry" / f"registry_{today()}.jsonl.gz"
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
     uniq = {}
@@ -384,7 +394,7 @@ def snapshot_registry():
 
 def registry_entries(date=None):
     date = date or today()
-    for s in load_jsonl(DATA / "registry" / f"{date}.jsonl.gz"):
+    for s in load_jsonl(DATA / "registry" / f"registry_{date}.jsonl.gz"):
         yield s.get("server", s)
 
 
@@ -440,8 +450,8 @@ def npm_versions(pkg):
 
 async def backfill_npm(max_servers, max_versions):
     state = State()
-    out = DATA / "tools" / f"npm_{today()}.jsonl.gz"
-    errors = DATA / "errors" / f"npm_{today()}.jsonl.gz"
+    out = DATA / "tools" / f"tools_npm_{today()}.jsonl.gz"
+    errors = DATA / "errors" / f"errors_npm_{today()}.jsonl.gz"
     done, packages = 0, []
     for s in registry_entries():
         for p in s.get("packages") or []:
@@ -493,7 +503,7 @@ async def _list_remote(url, per_server_timeout):
 async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=None):
     """Ask every public remote server for its tool list, many at a time, each with a hard time limit."""
     state = State()
-    out = DATA / "tools" / f"remote_{today()}.jsonl.gz"
+    out = DATA / "tools" / f"tools_remote_{today()}.jsonl.gz"
     urls = {}
     for s in registry_entries():
         for rem in s.get("remotes") or []:
@@ -518,7 +528,7 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
                 if isinstance(e, (KeyboardInterrupt, SystemExit)):
                     raise
                 reason = classify_error(e)
-                append_jsonl(DATA / "errors" / f"remote_{today()}.jsonl.gz",
+                append_jsonl(DATA / "errors" / f"errors_remote_{today()}.jsonl.gz",
                              {"server_id": url, "at": now(), "reason": reason, "error": _root(e)[:300]})
                 prog.tick(False, reason)
 
@@ -543,7 +553,7 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
 
 def report():
     """Totals for today's files (older days live in the GitHub release for that date)."""
-    rows = load_jsonl(DATA / "tools" / f"npm_{today()}.jsonl.gz") + load_jsonl(DATA / "tools" / f"remote_{today()}.jsonl.gz")
+    rows = load_jsonl(DATA / "tools" / f"tools_npm_{today()}.jsonl.gz") + load_jsonl(DATA / "tools" / f"tools_remote_{today()}.jsonl.gz")
     events = {}
     for r in rows:
         events[r["event"]] = events.get(r["event"], 0) + 1
