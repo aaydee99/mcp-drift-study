@@ -693,6 +693,18 @@ def export_csv(max_mb=18, date=None):
     summary += [(f"failure_{k}", v) for k, v in reasons.most_common()]
     write("summary", ["measure", "value"], summary)
 
+    # Llama results, if the processing step ran
+    proc = Path("processed")
+    llama = {}
+    if (proc / "research_summary.csv").exists():
+        llama = dict(list(csv.reader(open(proc / "research_summary.csv", encoding="utf-8")))[1:])
+        import shutil
+        for name in ("research_summary.csv", "research_changes.csv.gz"):
+            if (proc / name).exists():
+                dst = outdir / name.replace(".csv", f"_llama_{d}.csv")
+                shutil.copy(proc / name, dst)
+                written.append((dst, 0))
+
     # Zip what fits in an email; anything larger is only in the release.
     zpath = outdir / f"mcp_drift_{d}.zip"
     left_out = []
@@ -740,6 +752,17 @@ def export_csv(max_mb=18, date=None):
         f"- Could not connect or timed out: {conn:,}",
         f"- Other errors: {len(errs) - httperr - auth - notfound - conn:,}",
         "",
+        *([
+            "WHAT LLAMA FOUND (llama3.2:3b, run locally on the GitHub machine)",
+            f"- Changes labelled today: " + ", ".join(f"{k.replace('change_type_today_', '')} {v}" for k, v in llama.items()
+                                                       if k.startswith("change_type_today_")) or "- No changes to label today",
+            f"- Tool definitions labelled so far: {llama.get('tools_labelled_total', 0)} "
+            f"(still queued: {llama.get('tools_still_queued', 0)}; the queue shrinks each day)",
+            "- Labels so far: " + ", ".join(f"{k[6:]} {v}" for k, v in llama.items() if k.startswith("label_")),
+            "'injection_added' and 'scope_widening' are the risky change types; check those rows first in research_changes.",
+            "Llama labels are a first pass: check a sample by hand before reporting them as results.",
+            "",
+        ] if llama else []),
         f"REGISTRY: {len(status):,} servers changed status in the registry today (for example, taken down for policy reasons).",
         "",
         "ATTACHED CSV FILES (in the zip)",
@@ -749,6 +772,10 @@ def export_csv(max_mb=18, date=None):
         "- failures: every failed server and why",
         "- needs_login: servers that asked for a login",
         "- registry_status_changes: registry status changes",
+        "- research_summary_llama / research_changes_llama: Llama's labels (all changes so far, with old and new text)",
+        "",
+        "Full processed dataset (all tools with features and Llama labels): "
+        "https://github.com/aaydee99/mcp-drift-study/releases/tag/processed",
     ]
     if left_out:
         body += ["", "Too big to email (download from the link below): " + ", ".join(left_out)]

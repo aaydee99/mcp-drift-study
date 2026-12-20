@@ -14,10 +14,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily, backfill, or email-test (re-sends the latest day's CSVs without crawling)"
+        description: "daily, backfill, email-test (re-send latest CSVs), or process (run Llama on the latest day without crawling)"
         default: "daily"
         type: choice
-        options: [daily, backfill, email-test]
+        options: [daily, backfill, email-test, process]
       max_servers:
         description: "backfill: how many npm servers"
         default: "50"
@@ -36,7 +36,7 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 350       # GitHub-hosted jobs stop at 6 hours
+    timeout-minutes: 355       # GitHub-hosted jobs stop at 6 hours
     env:
       CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
       MCP_AUTH_JSON: ${{ secrets.MCP_AUTH_JSON }}   # optional API keys; see README "Servers that need a login"   # set in Settings -> Secrets and variables -> Actions -> Variables
@@ -48,7 +48,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install mcp httpx
+        run: pip install mcp httpx pandas
 
       # Big data files go to GitHub Releases (2 GB per file), not git (100 MB per file).
       # The state file (last hash of every tool) is carried from run to run in release "state".
@@ -81,6 +81,53 @@ jobs:
         continue-on-error: true
         if: inputs.mode == 'backfill'
         run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
+
+      # ---- Processing with Llama (runs on the GitHub machine's CPU; no GPU needed)
+      - name: Cache the Llama model
+        if: inputs.mode != 'email-test' && inputs.mode != 'backfill'
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-llama3.2-3b
+
+      - name: Process mode - fetch the latest day's tools instead of crawling
+        if: inputs.mode == 'process'
+        run: |
+          TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName -q '[.[].tagName|select(startswith("data-"))]|sort|last')
+          echo "using $TAG"; echo "DATA_DATE=${TAG#data-}" >> "$GITHUB_ENV"
+          mkdir -p data/tools data/errors data/registry
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "tools_remote_*" -D data/tools --clobber
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "errors_remote_*" -D data/errors --clobber
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "status_changes_*" -D data/registry --clobber || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Process the day's data with Llama
+        if: always() && inputs.mode != 'email-test' && inputs.mode != 'backfill'
+        timeout-minutes: 200
+        continue-on-error: true
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5
+          ollama pull llama3.2:3b
+          mkdir -p processed
+          gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber || echo "first processing run"
+          TOOLS=$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)
+          python analysis/process_daily.py --tools "$TOOLS" --store processed --model llama3.2:3b --minutes 180 \
+            2>&1 | tee -a "data/logs/$(date -u +%F)_llama.log"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Save the processed data
+        if: always() && inputs.mode != 'email-test' && inputs.mode != 'backfill'
+        run: |
+          [ -d processed ] && [ -n "$(ls processed)" ] || exit 0
+          gh release view processed -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create processed -R "$GITHUB_REPOSITORY" --title "Processed data (Llama labels)" \
+              --notes "Research-ready files, updated after every daily run. Start with research_tools.csv.gz, research_changes.csv.gz and research_summary.csv." --latest=false
+          gh release upload processed processed/* --clobber -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Email test - fetch the latest day's files instead of crawling
         if: inputs.mode == 'email-test'
@@ -118,7 +165,7 @@ jobs:
           attachments: data/csv/*.zip
 
       - name: Upload the data files to a release for today
-        if: always() && inputs.mode != 'email-test'
+        if: always() && inputs.mode != 'email-test' && inputs.mode != 'process'
         run: |
           D=$(date -u +%F)
           files=$(find data -name "*.gz" ! -name state.json.gz; find data/csv -name "*.csv" 2>/dev/null)
