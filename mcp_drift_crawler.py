@@ -646,12 +646,12 @@ def dedupe(path):
 
 # ---------- 5. CSV export (for the daily email) ----------
 
-def export_csv(max_mb=18):
+def export_csv(max_mb=18, date=None):
     """Write today's results as CSV files in data/csv/ and zip them for email.
     Files too big to email are left out of the zip and stay in the GitHub release."""
     import csv, zipfile
     from urllib.parse import urlparse
-    d = today()
+    d = date or today()
     outdir = DATA / "csv"
     outdir.mkdir(parents=True, exist_ok=True)
     written = []
@@ -708,12 +708,52 @@ def export_csv(max_mb=18):
                     z.write(p, p.name)
     log.info("email zip: %s  %.1f MB; too big to email (in the release instead): %s",
              zpath.name, zpath.stat().st_size / 1e6, ", ".join(left_out) or "none")
-    body = [f"MCP drift crawl for {d}", ""]
-    body += [f"{k}: {v}" for k, v in summary[1:]]
-    body += ["", "Attached: " + ", ".join(p.name for p, _ in written if p.name not in left_out)]
+    sent = dt.datetime.now(dt.timezone(dt.timedelta(hours=5)))  # Pakistan time
+    ev = lambda k: events.get(k, 0)
+    probed = len(errs) + len({t["server_id"] for t in tools}) if tools else None
+    auth = sum(v for k, v in reasons.items() if "auth" in k)
+    notfound = sum(v for k, v in reasons.items() if "not found" in k)
+    httperr = reasons.get("HTTP error response", 0)
+    conn = reasons.get("connection failed", 0) + reasons.get("timeout", 0)
+    body = [
+        f"MCP drift study: daily results for {d}",
+        f"Emailed on {sent:%A %d %B %Y, %I:%M %p} (Pakistan time)",
+        "",
+        "WHAT HAPPENED TODAY",
+        f"The crawler asked every public MCP server in the official registry for its list of tools. "
+        f"{len(errs):,} servers did not answer properly; the rest answered and their tools were compared "
+        f"with what we saw last time.",
+        "",
+        "TOOL CHANGES (the main result of the study)",
+        f"- New tools seen for the first time: {ev('new'):,}",
+        f"- Tools whose description or input schema CHANGED: {ev('changed'):,}",
+        f"- Tools REMOVED from a server: {ev('removed'):,}",
+        f"- Tools that came BACK after being removed: {ev('readded'):,}",
+        "A changed tool means the server now tells AI agents something different about what that tool does or accepts. "
+        "These are the cases the study looks at for silent, risky changes (\"tool drift\"). "
+        "On the first day every tool counts as new, so changes only show up from the second day on.",
+        "",
+        "SERVERS THAT FAILED",
+        f"- Returned an HTTP error instead of an MCP reply: {httperr:,} (many of these are probably login-only servers that did not say so)",
+        f"- Asked for a login or API key: {auth:,}",
+        f"- Not found (dead or moved): {notfound:,}",
+        f"- Could not connect or timed out: {conn:,}",
+        f"- Other errors: {len(errs) - httperr - auth - notfound - conn:,}",
+        "",
+        f"REGISTRY: {len(status):,} servers changed status in the registry today (for example, taken down for policy reasons).",
+        "",
+        "ATTACHED CSV FILES (in the zip)",
+        "- summary: the totals above",
+        "- tool_changes: every changed, removed or returning tool, with old and new hashes and the description",
+        "- new_tools: tools seen for the first time",
+        "- failures: every failed server and why",
+        "- needs_login: servers that asked for a login",
+        "- registry_status_changes: registry status changes",
+    ]
     if left_out:
-        body += ["Too big to email, download from the release data-" + d + ": " + ", ".join(left_out)]
-    body += ["", "All files: https://github.com/aaydee99/mcp-drift-study/releases/tag/data-" + d]
+        body += ["", "Too big to email (download from the link below): " + ", ".join(left_out)]
+    body += ["", "All files for this day: https://github.com/aaydee99/mcp-drift-study/releases/tag/data-" + d,
+             "", "This is an automatic daily email. Each day's results are replies in this same thread."]
     (outdir / "email_body.txt").write_text("\n".join(body), encoding="utf-8")
 
 
@@ -727,7 +767,7 @@ def _run(a):
     elif a.cmd == "report":
         report()
     elif a.cmd == "export-csv":
-        export_csv()
+        export_csv(date=a.date)
     elif a.cmd == "dedupe":
         dedupe(a.file)
 
@@ -744,7 +784,8 @@ if __name__ == "__main__":
     r.add_argument("--timeout", type=int, default=30)
     r.add_argument("--max-servers", type=int, default=None)
     sub.add_parser("report")
-    sub.add_parser("export-csv")
+    x = sub.add_parser("export-csv")
+    x.add_argument("--date", default=None, help="which day's files to export (default today, UTC)")
     d = sub.add_parser("dedupe")
     d.add_argument("file")
     a = ap.parse_args()

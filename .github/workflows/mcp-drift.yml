@@ -14,10 +14,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily or backfill"
+        description: "daily, backfill, or email-test (re-sends the latest day's CSVs without crawling)"
         default: "daily"
         type: choice
-        options: [daily, backfill]
+        options: [daily, backfill, email-test]
       max_servers:
         description: "backfill: how many npm servers"
         default: "50"
@@ -82,9 +82,21 @@ jobs:
         if: inputs.mode == 'backfill'
         run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
 
+      - name: Email test - fetch the latest day's files instead of crawling
+        if: inputs.mode == 'email-test'
+        run: |
+          TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 50 --json tagName -q '[.[].tagName|select(startswith("data-"))]|sort|last')
+          echo "using $TAG"
+          echo "DATA_DATE=${TAG#data-}" >> "$GITHUB_ENV"
+          mkdir -p data/errors data/registry
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "errors_remote_*" -D data/errors --clobber
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "status_changes_*" -D data/registry --clobber || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Make CSV files for email
         if: always()
-        run: python mcp_drift_crawler.py export-csv
+        run: python mcp_drift_crawler.py export-csv ${DATA_DATE:+--date $DATA_DATE}
 
       - name: Email the CSV files
         if: always() && env.MAIL_USERNAME != ''
@@ -99,12 +111,14 @@ jobs:
           password: ${{ secrets.MAIL_PASSWORD }}   # a Gmail App Password, not the normal password
           from: MCP drift crawler <${{ secrets.MAIL_USERNAME }}>
           to: ${{ vars.CONTACT_EMAIL }}
-          subject: MCP drift crawl results (run ${{ github.run_number }})
+          # Same subject plus the same In-Reply-To every day, so Gmail keeps all days in one thread.
+          subject: MCP drift study - daily crawl results
+          in_reply_to: <mcp-drift-study-daily@aaydee99.github.io>
           body: file://data/csv/email_body.txt
           attachments: data/csv/*.zip
 
       - name: Upload the data files to a release for today
-        if: always()
+        if: always() && inputs.mode != 'email-test'
         run: |
           D=$(date -u +%F)
           files=$(find data -name "*.gz" ! -name state.json.gz; find data/csv -name "*.csv" 2>/dev/null)
@@ -122,7 +136,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Commit the logs
-        if: always()
+        if: always() && inputs.mode != 'email-test'
         run: |
           git config user.name  "mcp-drift-bot"
           git config user.email "mcp-drift-bot@users.noreply.github.com"
