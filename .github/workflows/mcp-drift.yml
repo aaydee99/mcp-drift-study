@@ -82,11 +82,32 @@ jobs:
         if: inputs.mode == 'backfill'
         run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
 
+      - name: Make CSV files for email
+        if: always()
+        run: python mcp_drift_crawler.py export-csv
+
+      - name: Email the CSV files
+        if: always() && env.MAIL_USERNAME != ''
+        uses: dawidd6/action-send-mail@v3
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}   # a Gmail App Password, not the normal password
+          from: MCP drift crawler <${{ secrets.MAIL_USERNAME }}>
+          to: ${{ vars.CONTACT_EMAIL }}
+          subject: MCP drift crawl results (run ${{ github.run_number }})
+          body: file://data/csv/email_body.txt
+          attachments: data/csv/*.zip
+
       - name: Upload the data files to a release for today
         if: always()
         run: |
           D=$(date -u +%F)
-          files=$(find data -name "*.gz" ! -name state.json.gz)
+          files=$(find data -name "*.gz" ! -name state.json.gz; find data/csv -name "*.csv" 2>/dev/null)
           if [ -n "$files" ]; then
             gh release view "data-$D" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
               gh release create "data-$D" -R "$GITHUB_REPOSITORY" --title "Crawl $D" --notes "Daily MCP crawl. Files are gzipped JSON Lines." --latest=false

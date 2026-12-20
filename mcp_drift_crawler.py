@@ -644,6 +644,79 @@ def dedupe(path):
     log.info("%s: kept %d, removed %d duplicates", p, len(kept), len(rows) - len(kept))
 
 
+# ---------- 5. CSV export (for the daily email) ----------
+
+def export_csv(max_mb=18):
+    """Write today's results as CSV files in data/csv/ and zip them for email.
+    Files too big to email are left out of the zip and stay in the GitHub release."""
+    import csv, zipfile
+    from urllib.parse import urlparse
+    d = today()
+    outdir = DATA / "csv"
+    outdir.mkdir(parents=True, exist_ok=True)
+    written = []
+
+    def write(name, header, rows):
+        p = outdir / f"{name}_{d}.csv"
+        with p.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(header)
+            n = 0
+            for r in rows:
+                w.writerow(r)
+                n += 1
+        written.append((p, n))
+        log.info("csv: %s  rows=%d  %.1f MB", p.name, n, p.stat().st_size / 1e6)
+
+    errs = load_jsonl(DATA / "errors" / f"errors_remote_{d}.jsonl.gz")
+    tools = load_jsonl(DATA / "tools" / f"tools_remote_{d}.jsonl.gz")
+    status = load_jsonl(DATA / "registry" / f"status_changes_{d}.jsonl.gz")
+
+    write("failures", ["server_url", "domain", "reason", "error"],
+          ((e["server_id"], urlparse(e["server_id"]).hostname, e.get("reason", ""), e.get("error", "")[:300]) for e in errs))
+    write("needs_login", ["server_url", "domain", "error"],
+          ((e["server_id"], urlparse(e["server_id"]).hostname, e.get("error", "")[:300]) for e in errs if "auth" in e.get("reason", "")))
+    # Changes = everything except first sightings. On day 1 every tool is "new", so this is small after day 1.
+    write("tool_changes", ["event", "server_url", "tool", "captured_at", "sha256", "prev_sha256", "description"],
+          ((t["event"], t["server_id"], t["tool"], t["captured_at"], t.get("sha256", ""), t.get("prev_sha256", ""),
+            (t.get("description") or "")[:2000]) for t in tools if t["event"] != "new"))
+    write("new_tools", ["server_url", "tool", "captured_at", "sha256", "description"],
+          ((t["server_id"], t["tool"], t["captured_at"], t.get("sha256", ""), (t.get("description") or "")[:2000])
+           for t in tools if t["event"] == "new"))
+    write("registry_status_changes", list(status[0].keys()) if status else ["none"],
+          (list(r.values()) for r in status))
+
+    reasons = Counter(e.get("reason", "") for e in errs)
+    events = Counter(t["event"] for t in tools)
+    summary = [("date", d), ("servers_failed", len(errs)), ("tool_events_total", len(tools))]
+    summary += [(f"event_{k}", v) for k, v in events.most_common()]
+    summary += [(f"failure_{k}", v) for k, v in reasons.most_common()]
+    write("summary", ["measure", "value"], summary)
+
+    # Zip what fits in an email; anything larger is only in the release.
+    zpath = outdir / f"mcp_drift_{d}.zip"
+    left_out = []
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for p, _ in written:
+            z.write(p, p.name)
+            if zpath.stat().st_size > max_mb * 1e6:
+                left_out.append(p.name)
+    if left_out:  # rebuild without the big ones
+        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+            for p, _ in written:
+                if p.name not in left_out:
+                    z.write(p, p.name)
+    log.info("email zip: %s  %.1f MB; too big to email (in the release instead): %s",
+             zpath.name, zpath.stat().st_size / 1e6, ", ".join(left_out) or "none")
+    body = [f"MCP drift crawl for {d}", ""]
+    body += [f"{k}: {v}" for k, v in summary[1:]]
+    body += ["", "Attached: " + ", ".join(p.name for p, _ in written if p.name not in left_out)]
+    if left_out:
+        body += ["Too big to email, download from the release data-" + d + ": " + ", ".join(left_out)]
+    body += ["", "All files: https://github.com/aaydee99/mcp-drift-study/releases/tag/data-" + d]
+    (outdir / "email_body.txt").write_text("\n".join(body), encoding="utf-8")
+
+
 def _run(a):
     if a.cmd == "snapshot-registry":
         snapshot_registry()
@@ -653,6 +726,8 @@ def _run(a):
         asyncio.run(snapshot_remote(a.concurrency, a.timeout, a.max_servers))
     elif a.cmd == "report":
         report()
+    elif a.cmd == "export-csv":
+        export_csv()
     elif a.cmd == "dedupe":
         dedupe(a.file)
 
@@ -669,6 +744,7 @@ if __name__ == "__main__":
     r.add_argument("--timeout", type=int, default=30)
     r.add_argument("--max-servers", type=int, default=None)
     sub.add_parser("report")
+    sub.add_parser("export-csv")
     d = sub.add_parser("dedupe")
     d.add_argument("file")
     a = ap.parse_args()
