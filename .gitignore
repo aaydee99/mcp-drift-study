@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 *.tmp
 .venv/
+# data files go to GitHub Releases; only logs are committed
+data/*
+!data/logs/

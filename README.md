@@ -29,3 +29,16 @@ python mcp_drift_crawler.py report
 - Packaged servers run in Docker with networking off and install scripts disabled.
 - Servers that need a login are skipped, never bypassed.
 - Malicious servers found are reported to their registry before publication.
+
+## Where the data is
+
+The data files are too big for git (GitHub refuses files over 100 MB), so each run uploads them to a GitHub Release named `data-YYYY-MM-DD`:
+
+- `registry/YYYY-MM-DD.jsonl.gz`: the full registry listing for that day
+- `tools/remote_YYYY-MM-DD.jsonl.gz`: tool events found that day (new, changed, removed, re-added)
+- `errors/remote_YYYY-MM-DD.jsonl.gz`: servers that failed, with the reason
+- `registry/status_changes_YYYY-MM-DD.jsonl.gz`: registry status changes
+
+The release `state` holds `state.json.gz`, the last hash of every tool, which the next run downloads. Only the logs in `data/logs/` are committed to git.
+
+To download everything: `gh release list -R aaydee99/mcp-drift-study` and then `gh release download data-YYYY-MM-DD -R aaydee99/mcp-drift-study`.

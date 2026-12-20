@@ -49,6 +49,15 @@ jobs:
       - name: Install dependencies
         run: pip install mcp httpx
 
+      # Big data files go to GitHub Releases (2 GB per file), not git (100 MB per file).
+      # The state file (last hash of every tool) is carried from run to run in release "state".
+      - name: Get the state from the last run
+        run: |
+          mkdir -p data
+          gh release download state -p state.json.gz -D data -R "$GITHUB_REPOSITORY" || echo "no earlier state; this is the first run"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Put contact email in the User-Agent
         run: sed -i "s/YOUR_EMAIL/${CONTACT_EMAIL:-unknown}/" mcp_drift_crawler.py
 
@@ -72,21 +81,33 @@ jobs:
         if: inputs.mode == 'backfill'
         run: python mcp_drift_crawler.py backfill-npm --max-servers ${{ inputs.max_servers }} --max-versions ${{ inputs.max_versions }}
 
-      # Change logs stay small because unchanged tools are never re-written.
-      # Only the daily registry copies are compressed once they are older than today.
-      - name: Compress old registry snapshots
+      - name: Upload the data files to a release for today
         if: always()
-        run: find data -name "*.jsonl" -exec gzip -f {} \; 2>/dev/null || true   # leftovers from older versions
+        run: |
+          D=$(date -u +%F)
+          files=$(find data -name "*.gz" ! -name state.json.gz)
+          if [ -n "$files" ]; then
+            gh release view "data-$D" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+              gh release create "data-$D" -R "$GITHUB_REPOSITORY" --title "Crawl $D" --notes "Daily MCP crawl. Files are gzipped JSON Lines." --latest=false
+            gh release upload "data-$D" $files --clobber -R "$GITHUB_REPOSITORY"
+          fi
+          if [ -f data/state.json.gz ]; then
+            gh release view state -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+              gh release create state -R "$GITHUB_REPOSITORY" --title "Crawler state" --notes "Last known hash of every tool. Replaced after each run." --latest=false
+            gh release upload state data/state.json.gz --clobber -R "$GITHUB_REPOSITORY"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
-      - name: Commit data
+      - name: Commit the logs
         if: always()
         run: |
           git config user.name  "mcp-drift-bot"
           git config user.email "mcp-drift-bot@users.noreply.github.com"
-          git add data
+          git checkout -- mcp_drift_crawler.py   # undo the contact-email edit
+          git add data/logs
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "data: ${{ inputs.mode || 'daily' }} crawl $(date -u +%F)"
-          git checkout -- mcp_drift_crawler.py   # undo the contact-email edit so the pull is clean
+          git commit -m "logs: ${{ inputs.mode || 'daily' }} crawl $(date -u +%F)"
           git pull --rebase --autostash
           git push
 

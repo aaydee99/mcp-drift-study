@@ -370,7 +370,7 @@ def snapshot_registry():
         name = inner.get("name")
         old = state.registry_status.get(name)
         if old is not None and old != status:
-            append_jsonl(DATA / "registry" / "status_changes.jsonl.gz",
+            append_jsonl(DATA / "registry" / f"status_changes_{today()}.jsonl.gz",
                          {"server": name, "from": old, "to": status, "seen_at": now()})
             changes += 1
         state.registry_status[name] = status
@@ -440,8 +440,8 @@ def npm_versions(pkg):
 
 async def backfill_npm(max_servers, max_versions):
     state = State()
-    out = DATA / "tools" / "npm.jsonl.gz"
-    errors = DATA / "errors" / "npm.jsonl.gz"
+    out = DATA / "tools" / f"npm_{today()}.jsonl.gz"
+    errors = DATA / "errors" / f"npm_{today()}.jsonl.gz"
     done, packages = 0, []
     for s in registry_entries():
         for p in s.get("packages") or []:
@@ -493,7 +493,7 @@ async def _list_remote(url, per_server_timeout):
 async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=None):
     """Ask every public remote server for its tool list, many at a time, each with a hard time limit."""
     state = State()
-    out = DATA / "tools" / "remote.jsonl.gz"
+    out = DATA / "tools" / f"remote_{today()}.jsonl.gz"
     urls = {}
     for s in registry_entries():
         for rem in s.get("remotes") or []:
@@ -518,7 +518,7 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
                 if isinstance(e, (KeyboardInterrupt, SystemExit)):
                     raise
                 reason = classify_error(e)
-                append_jsonl(DATA / "errors" / "remote.jsonl.gz",
+                append_jsonl(DATA / "errors" / f"remote_{today()}.jsonl.gz",
                              {"server_id": url, "at": now(), "reason": reason, "error": _root(e)[:300]})
                 prog.tick(False, reason)
 
@@ -542,7 +542,8 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
 # ---------- 4. report and dedupe ----------
 
 def report():
-    rows = load_jsonl(DATA / "tools" / "npm.jsonl.gz") + load_jsonl(DATA / "tools" / "remote.jsonl.gz")
+    """Totals for today's files (older days live in the GitHub release for that date)."""
+    rows = load_jsonl(DATA / "tools" / f"npm_{today()}.jsonl.gz") + load_jsonl(DATA / "tools" / f"remote_{today()}.jsonl.gz")
     events = {}
     for r in rows:
         events[r["event"]] = events.get(r["event"], 0) + 1
@@ -554,7 +555,7 @@ def report():
         "definition_rows": len(defs),
         "unique_definitions": len(set(defs)),  # forks/copies with identical tools count once
         "duplicate_rows_by_hash": len(defs) - len(set(defs)),
-        "status_changes": len(load_jsonl(DATA / "registry" / "status_changes.jsonl.gz")),
+        "status_changes": len(load_jsonl(DATA / "registry" / f"status_changes_{today()}.jsonl.gz")),
     }
     for k, v in stats.items():
         log.info("report: %-24s %s", k, v)
