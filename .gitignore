@@ -6,3 +6,7 @@ __pycache__/
 data/*
 !data/logs/
 keys.local.json
+analysis/out/
+analysis/finetune/data/
+analysis/finetune/adapters/
+analysis/finetune/fused/
