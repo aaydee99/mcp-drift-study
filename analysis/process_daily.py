@@ -56,7 +56,8 @@ def log(msg):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tools", required=True, help="the day's tools_remote_*.jsonl.gz")
+    ap.add_argument("--tools", default=None, help="the day's tools_remote_*.jsonl.gz (leave out to only work through the queue)")
+    ap.add_argument("--changes-only", action="store_true", help="label today's changes but not the tool queue (for slow CPUs)")
     ap.add_argument("--store", default="processed", help="folder for processed files (kept between days)")
     ap.add_argument("--model", default="llama3.2:3b")
     ap.add_argument("--url", default="http://localhost:11434")
@@ -65,13 +66,13 @@ def main():
     ap.add_argument("--control-share", type=float, default=0.004, help="share of unflagged tools to queue as control")
     a = ap.parse_args()
     S = Path(a.store); S.mkdir(parents=True, exist_ok=True)
-    day = Path(a.tools).name.split("_")[-1].split(".")[0]
+    day = Path(a.tools).name.split("_")[-1].split(".")[0] if a.tools else time.strftime("%Y-%m-%d")
     rnd = random.Random(day)
 
     # ---- 1-2. definitions and features
     defs_p, feat_p = S / "definitions.jsonl.gz", S / "features.jsonl.gz"
     known = {d["sha256"] for d in jl_read(defs_p)}
-    events = jl_read(a.tools)
+    events = jl_read(a.tools) if a.tools else []
     new_defs, new_feats, queue_add = [], [], []
     for e in events:
         h = e.get("sha256")
@@ -111,6 +112,8 @@ def main():
         if q["sha256"] not in tool_done and q["sha256"] not in seen_q and q["sha256"] in defs:
             seen_q.add(q["sha256"]); todo_tools.append(q)
     todo_tools.sort(key=lambda q: q["group"] != "strong")
+    if a.changes_only:
+        todo_tools = []
     log(f"Llama to do: {len(todo_changes):,} changes, {len(todo_tools):,} tools; budget {a.minutes:.0f} min")
 
     deadline = time.time() + a.minutes * 60
@@ -129,9 +132,11 @@ def main():
         for i, q in enumerate(todo_tools, 1):
             if time.time() > deadline:
                 break
+            s0 = time.time()
             try:
                 res = ask(cl, a.url, a.model, messages_for_tool(defs[q["sha256"]]), TOOL_SCHEMA)
-                buf.append({"id": q["sha256"], "group": q["group"], "model": a.model, "prompt": LABEL_VERSION, **res}); n_t += 1
+                buf.append({"id": q["sha256"], "group": q["group"], "model": a.model, "prompt": LABEL_VERSION,
+                            "seconds": round(time.time() - s0, 2), **res}); n_t += 1
             except Exception as e:
                 errs += 1; log(f"error on tool: {e!r}"[:160])
             if len(buf) >= 25:
