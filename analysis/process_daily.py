@@ -136,7 +136,7 @@ def main():
                 errs += 1; log(f"error on tool: {e!r}"[:160])
             if len(buf) >= 25:
                 jl_append(tl_p, buf); buf = []
-            if i % 100 == 0:
+            if i % 25 == 0:
                 r = i / (time.time() - t0)
                 log(f"tools {i:,}/{len(todo_tools):,}  {r:.2f}/s  queue left ~{(len(todo_tools) - i) / r / 3600:.1f} h of Llama time")
         jl_append(tl_p, buf)

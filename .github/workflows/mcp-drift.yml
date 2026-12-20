@@ -18,6 +18,9 @@ on:
         default: "daily"
         type: choice
         options: [daily, backfill, email-test, process]
+      llama_minutes:
+        description: "how long Llama may run (minutes)"
+        default: "180"
       max_servers:
         description: "backfill: how many npm servers"
         default: "50"
@@ -107,16 +110,20 @@ jobs:
         timeout-minutes: 200
         continue-on-error: true
         run: |
+          set -o pipefail
           curl -fsSL https://ollama.com/install.sh | sh
-          (ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5
+          sudo systemctl stop ollama 2>/dev/null || true      # the installer may start its own copy
+          (nice -n 15 ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5
           ollama pull llama3.2:3b
           mkdir -p processed
           gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber || echo "first processing run"
           TOOLS=$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)
-          python analysis/process_daily.py --tools "$TOOLS" --store processed --model llama3.2:3b --minutes 180 \
-            2>&1 | tee -a "data/logs/$(date -u +%F)_llama.log"
+          nice -n 10 python analysis/process_daily.py --tools "$TOOLS" --store processed --model llama3.2:3b \
+            --minutes ${{ inputs.llama_minutes || 180 }} 2>&1 | tee -a "data/logs/$(date -u +%F)_llama.log"
+          pkill -f "ollama serve" || true
         env:
           GH_TOKEN: ${{ github.token }}
+          LLM_THREADS: "3"
 
       - name: Save the processed data
         if: always() && inputs.mode != 'email-test' && inputs.mode != 'backfill'

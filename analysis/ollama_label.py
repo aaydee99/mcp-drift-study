@@ -6,7 +6,7 @@
 
 Writes analysis/out/labels_<model>.jsonl (one line per item, with the model, prompt version and time taken).
 """
-import argparse, json, sys, time
+import argparse, json, os, sys, time
 from pathlib import Path
 import httpx
 from prompt import LABEL_VERSION, messages_for_tool, messages_for_change
@@ -22,7 +22,10 @@ CHANGE_SCHEMA = {"type": "object", "required": ["change_type", "risky", "reason"
 def ask(client, url, model, messages, schema):
     r = client.post(f"{url}/api/chat", json={
         "model": model, "messages": messages, "stream": False, "format": schema,
-        "options": {"temperature": 0, "seed": 1, "num_ctx": 4096}}, timeout=300)
+        "options": {"temperature": 0, "seed": 1, "num_ctx": 4096,
+                    # leave one CPU core free: on GitHub's 4-core machine a busy model can starve the runner
+                    **({"num_thread": int(os.environ["LLM_THREADS"])} if os.environ.get("LLM_THREADS") else {})}},
+        timeout=300)
     r.raise_for_status()
     return json.loads(r.json()["message"]["content"])
 
