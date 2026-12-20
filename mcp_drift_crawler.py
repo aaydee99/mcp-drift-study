@@ -44,10 +44,16 @@ import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-try:  # newer MCP SDK: yields (read, write)
-    from mcp.client.streamable_http import streamable_http_client as _http_client
-except ImportError:  # older SDK: yields (read, write, get_session_id)
+try:  # newer MCP SDK: yields (read, write); headers go on an httpx client
+    from mcp.client.streamable_http import streamable_http_client as _http_client, create_mcp_http_client
+    def _open_http(url, headers):
+        if headers:
+            return _http_client(url, http_client=create_mcp_http_client(headers=headers))
+        return _http_client(url)
+except ImportError:  # older SDK: yields (read, write, get_session_id) and takes headers directly
     from mcp.client.streamable_http import streamablehttp_client as _http_client
+    def _open_http(url, headers):
+        return _http_client(url, headers=headers or None)
 
 REGISTRY = "https://registry.modelcontextprotocol.io"
 NPM = "https://registry.npmjs.org"
@@ -490,9 +496,43 @@ async def backfill_npm(max_servers, max_versions):
 
 # ---------- 3. live remote servers ----------
 
-async def _list_remote(url, per_server_timeout):
+# API keys for servers that need a login. They come from the GitHub secret MCP_AUTH_JSON
+# (or a local, git-ignored keys.local.json), never from the code, and are never logged.
+# Format: {"<full URL, host name or domain>": {"<Header-Name>": "<value>"}, ...}
+# e.g. {"mcp.example.com": {"Authorization": "Bearer abc123"}, "other.io": {"X-API-Key": "xyz"}}
+
+def load_auth():
+    raw = os.environ.get("MCP_AUTH_JSON")
+    if not raw and Path("keys.local.json").exists():
+        raw = Path("keys.local.json").read_text(encoding="utf-8")
+    if not raw:
+        return {}
+    try:
+        auth = json.loads(raw)
+    except json.JSONDecodeError as e:
+        log.error("MCP_AUTH_JSON is not valid JSON (%s); continuing without API keys", e.msg)
+        return {}
+    return {k.rstrip("/").lower(): v for k, v in auth.items() if isinstance(v, dict)}
+
+
+def headers_for(url, auth):
+    """Most specific match wins: full URL, then host name, then each parent domain."""
+    if not auth:
+        return None
+    from urllib.parse import urlparse
+    host = (urlparse(url).hostname or "").lower()
+    candidates = [url.rstrip("/").lower(), host]
+    parts = host.split(".")
+    candidates += [".".join(parts[i:]) for i in range(1, len(parts) - 1)]
+    for c in candidates:
+        if c in auth:
+            return auth[c]
+    return None
+
+
+async def _list_remote(url, per_server_timeout, headers=None):
     async def go():
-        async with _http_client(url) as streams:
+        async with _open_http(url, headers) as streams:
             read, write = streams[0], streams[1]
             async with ClientSession(read, write) as session:
                 await session.initialize()
@@ -504,11 +544,23 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
     """Ask every public remote server for its tool list, many at a time, each with a hard time limit."""
     state = State()
     out = DATA / "tools" / f"tools_remote_{today()}.jsonl.gz"
+    auth = load_auth()
     urls = {}
+    skipped_need_headers = 0
     for s in registry_entries():
         for rem in s.get("remotes") or []:
-            if rem.get("type") == "streamable-http" and not rem.get("headers"):
-                urls.setdefault(rem["url"].rstrip("/"), s.get("name"))  # canonical ID = URL, once
+            if rem.get("type") != "streamable-http":
+                continue
+            u = rem["url"].rstrip("/")
+            # Servers that declare required headers are only probed when we hold a key for them.
+            if rem.get("headers") and not headers_for(u, auth):
+                skipped_need_headers += 1
+                continue
+            urls.setdefault(u, s.get("name"))  # canonical ID = URL, once
+    with_key = sum(1 for u in urls if headers_for(u, auth))
+    log.info("API keys loaded for %d hosts/domains; %d endpoints will be probed with a key; "
+             "%d endpoints skipped because they declare required headers and we hold no key",
+             len(auth), with_key, skipped_need_headers)
     items = list(urls.items())[: max_servers or None]
     sem = asyncio.Semaphore(concurrency)
     prog = Progress(len(items), "remote", every=100)
@@ -517,7 +569,8 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
     async def one(url):
         async with sem:
             try:
-                tools = await _list_remote(url, per_server_timeout)
+                hdrs = headers_for(url, auth)
+                tools = await _list_remote(url, per_server_timeout, hdrs)
                 c = record_tools(state, "remote", url, today(), tools, out, full_snapshot=True)
                 counts.update({k: v for k, v in c.items()})
                 changed = {k: v for k, v in c.items() if v and k != "same"}
@@ -527,7 +580,7 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
             except BaseException as e:  # includes timeouts and task-group errors from the SDK
                 if isinstance(e, (KeyboardInterrupt, SystemExit)):
                     raise
-                reason = classify_error(e)
+                reason = classify_error(e) + (" [with key]" if headers_for(url, auth) else "")
                 append_jsonl(DATA / "errors" / f"errors_remote_{today()}.jsonl.gz",
                              {"server_id": url, "at": now(), "reason": reason, "error": _root(e)[:300]})
                 prog.tick(False, reason)

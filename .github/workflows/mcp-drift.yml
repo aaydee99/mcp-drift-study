@@ -38,7 +38,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350       # GitHub-hosted jobs stop at 6 hours
     env:
-      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}   # set in Settings -> Secrets and variables -> Actions -> Variables
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      MCP_AUTH_JSON: ${{ secrets.MCP_AUTH_JSON }}   # optional API keys; see README "Servers that need a login"   # set in Settings -> Secrets and variables -> Actions -> Variables
     steps:
       - uses: actions/checkout@v4
 

@@ -5,3 +5,4 @@ __pycache__/
 # data files go to GitHub Releases; only logs are committed
 data/*
 !data/logs/
+keys.local.json

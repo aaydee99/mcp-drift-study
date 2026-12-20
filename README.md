@@ -42,3 +42,24 @@ The data files are too big for git (GitHub refuses files over 100 MB), so each r
 The release `state` holds `state.json.gz`, the last hash of every tool, which the next run downloads. Only the logs in `data/logs/` are committed to git.
 
 To download everything: `gh release list -R aaydee99/mcp-drift-study` and then `gh release download data-YYYY-MM-DD -R aaydee99/mcp-drift-study`.
+
+## Servers that need a login (API keys)
+
+Some servers only answer with an API key. To include one:
+
+1. Sign up on that service and create your own key. Use only services whose terms allow it, and use a free or read-only key where possible.
+2. In GitHub, go to Settings → Secrets and variables → Actions → New repository secret. Name it `MCP_AUTH_JSON`, with a value like this:
+
+   ```json
+   {
+     "mcp.example.com": {"Authorization": "Bearer YOUR_KEY"},
+     "other-service.io": {"X-API-Key": "YOUR_KEY"}
+   }
+   ```
+
+   The left side can be a full server URL, a host name, or a domain (which covers every subdomain). The right side holds the headers that the service's docs say to send.
+3. The next run uses the key. The log line "API keys loaded for N hosts" confirms it, and failures for those servers are marked `[with key]`.
+
+Keys never appear in the code, the logs or the data. For local testing, put the same JSON in `keys.local.json`, which git ignores.
+
+Servers whose registry entry declares required headers are skipped unless a key is set for them.
