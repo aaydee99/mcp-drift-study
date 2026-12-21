@@ -624,6 +624,13 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
                 hdrs = headers_for(url, auth)
                 tools = await _list_remote(url, per_server_timeout, hdrs)
                 c = record_tools(state, "remote", url, today(), tools, out, full_snapshot=True)
+                # Who answered today and with which fingerprints: needed for exposure time (RQ1)
+                # and for finding copies of a tool on other servers (RQ2).
+                pre = f"remote|{url}|"
+                snap = {k[len(pre):]: state.tools[k]["sha256"] for k in state.keys_for(pre)
+                        if not state.tools[k].get("removed")}
+                append_jsonl(DATA / "tools" / f"answered_remote_{today()}.jsonl.gz",
+                             {"server_id": url, "day": today(), "tools": snap})
                 counts.update({k: v for k, v in c.items()})
                 changed = {k: v for k, v in c.items() if v and k != "same"}
                 if changed:
@@ -832,6 +839,10 @@ def export_csv(max_mb=18, date=None):
         "- needs_login: servers that asked for a login",
         "- registry_status_changes: registry status changes",
         "- research_summary_llama / research_changes_llama: Llama's labels (all changes so far, with old and new text)",
+        "",
+        "Also attached: research_metrics_<date>.xlsx, one workbook with every Paper 1 number so far "
+        "(RQ1 burden, Kaplan-Meier, bootstrap; RQ2 propagation; RQ3 change types; label check). "
+        "Each number sits next to its formula and inputs. Start with the Summary sheet; formulas are on Confluence page 4a.",
         "",
         "Full processed dataset (all tools with features and Llama labels): "
         "https://github.com/aaydee99/mcp-drift-study/releases/tag/processed",

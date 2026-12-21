@@ -140,6 +140,8 @@ jobs:
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "status_changes_*" -D data/registry --clobber || true
           if [ "${{ inputs.mode }}" != "email-test" ]; then
             gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "tools_remote_*" -D data/tools --clobber
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "answered_remote_*" -D data/tools --clobber || echo "no answered file for this day"
+            gh release download state -R "$GITHUB_REPOSITORY" -p state.json.gz -D data --clobber || true
             gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber || echo "first processing run"
           fi
 
@@ -174,6 +176,18 @@ jobs:
         if: always()
         run: pkill -f "ollama serve" || true
 
+      # One workbook with every Paper 1 number and its formula inputs (Confluence page 4a).
+      - name: Research metrics workbook
+        if: always() && inputs.mode != 'email-test'
+        continue-on-error: true
+        run: |
+          pip install -q scipy numpy openpyxl
+          python analysis/research_metrics.py --day "$DATA_DATE" --store processed \
+            --answered "$(ls data/tools/answered_remote_*.jsonl.gz 2>/dev/null | tail -1)" \
+            --state data/state.json.gz --tools "$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)" \
+            --errors "$(ls data/errors/errors_remote_*.jsonl.gz 2>/dev/null | tail -1)" \
+            --hand analysis/hand_changes.csv
+
       - name: Save the processed data
         if: always() && inputs.mode != 'email-test'
         run: |
@@ -187,6 +201,8 @@ jobs:
         if: always()
         run: |
           python mcp_drift_crawler.py export-csv --date "$DATA_DATE"
+          cp processed/research_metrics.xlsx "data/csv/research_metrics_${DATA_DATE}.xlsx" 2>/dev/null || \
+            gh release download processed -R "$GITHUB_REPOSITORY" -p research_metrics.xlsx -O "data/csv/research_metrics_${DATA_DATE}.xlsx" || true
           gh release upload "data-$DATA_DATE" data/csv/*.csv --clobber -R "$GITHUB_REPOSITORY" || true
 
       - name: Email the CSV files
@@ -206,7 +222,7 @@ jobs:
           subject: MCP drift study - daily crawl results
           in_reply_to: <mcp-drift-study-daily@aaydee99.github.io>
           body: file://data/csv/email_body.txt
-          attachments: data/csv/*.zip
+          attachments: data/csv/*.zip,data/csv/research_metrics_*.xlsx
 
       - name: Commit the Llama log
         if: always() && inputs.mode != 'email-test'
