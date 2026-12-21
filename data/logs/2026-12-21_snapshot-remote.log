@@ -4948,3 +4948,791 @@
 2026-12-21 10:49:31Z INFO    failure reason: no HTTP answer: ReadError    1
 2026-12-21 10:49:31Z INFO    failure reason: rejects MCP request format (HTTP 406) 1
 2026-12-21 10:49:31Z INFO    === snapshot-remote finished in 35m58s ===
+2026-12-21 13:38:51Z INFO    === snapshot-remote started (crawler log file: data/logs/2026-12-21_snapshot-remote.log) ===
+2026-12-21 13:39:04Z INFO    API keys loaded for 0 hosts/domains; 0 endpoints will be probed with a key; 41037 endpoints skipped because they declare required headers and we hold no key
+2026-12-21 13:39:04Z INFO    remote snapshot: probing 62671 public endpoints (no login), 100 at a time, 30s limit each
+2026-12-21 13:39:09Z INFO    CHANGE https://audit.40rty.ai/mcp  tools=3  {'new': 3}
+2026-12-21 13:39:09Z INFO    CHANGE https://40rty.ai/mcp  tools=2  {'new': 2}
+2026-12-21 13:39:10Z INFO    remote progress: 100/62671 (0%) | ok 51 | failed 49 | 16.8/s | ~1h02m left
+2026-12-21 13:39:13Z INFO    remote progress: 200/62671 (0%) | ok 98 | failed 102 | 24.3/s | ~42m54s left
+2026-12-21 13:39:13Z INFO    CHANGE https://ainativeoperators.ai/design-hub/mcp  tools=2  {'changed': 1}
+2026-12-21 13:39:15Z INFO    remote progress: 300/62671 (0%) | ok 130 | failed 170 | 27.8/s | ~37m21s left
+2026-12-21 13:39:18Z INFO    remote progress: 400/62671 (1%) | ok 158 | failed 242 | 29.9/s | ~34m42s left
+2026-12-21 13:39:20Z INFO    CHANGE https://api.bowmark.ai/mcp?s=r  tools=19  {'changed': 1}
+2026-12-21 13:39:21Z INFO    CHANGE https://api.bowmark.ai/mcp  tools=19  {'changed': 1}
+2026-12-21 13:39:21Z INFO    remote progress: 500/62671 (1%) | ok 200 | failed 300 | 30.5/s | ~33m56s left
+2026-12-21 13:39:22Z INFO    CHANGE https://botappetit.ai/mcp  tools=20  {'changed': 8}
+2026-12-21 13:39:23Z INFO    remote progress: 600/62671 (1%) | ok 234 | failed 366 | 31.8/s | ~32m29s left
+2026-12-21 13:39:26Z INFO    remote progress: 700/62671 (1%) | ok 268 | failed 432 | 32.2/s | ~32m06s left
+2026-12-21 13:39:29Z INFO    remote progress: 800/62671 (1%) | ok 299 | failed 501 | 33.3/s | ~31m00s left
+2026-12-21 13:39:32Z INFO    remote progress: 900/62671 (1%) | ok 331 | failed 569 | 33.3/s | ~30m57s left
+2026-12-21 13:39:34Z INFO    remote progress: 1000/62671 (2%) | ok 366 | failed 634 | 34.0/s | ~30m16s left
+2026-12-21 13:39:37Z INFO    remote progress: 1100/62671 (2%) | ok 398 | failed 702 | 34.0/s | ~30m12s left
+2026-12-21 13:39:38Z INFO    CHANGE https://getdial.ai/mcp  tools=37  {'new': 1}
+2026-12-21 13:39:39Z INFO    remote progress: 1200/62671 (2%) | ok 451 | failed 749 | 34.8/s | ~29m26s left
+2026-12-21 13:39:41Z INFO    remote progress: 1300/62671 (2%) | ok 514 | failed 786 | 35.4/s | ~28m53s left
+2026-12-21 13:39:43Z INFO    CHANGE https://hillcountry.ai/mcp  tools=14  {'changed': 2}
+2026-12-21 13:39:44Z INFO    remote progress: 1400/62671 (2%) | ok 548 | failed 852 | 35.1/s | ~29m04s left
+2026-12-21 13:39:47Z INFO    remote progress: 1500/62671 (2%) | ok 585 | failed 915 | 35.2/s | ~28m57s left
+2026-12-21 13:39:50Z INFO    remote progress: 1600/62671 (3%) | ok 632 | failed 968 | 35.5/s | ~28m42s left
+2026-12-21 13:39:52Z INFO    CHANGE https://kport.ai/mcp  tools=261  {'new': 4}
+2026-12-21 13:39:52Z INFO    remote progress: 1700/62671 (3%) | ok 676 | failed 1024 | 35.7/s | ~28m27s left
+2026-12-21 13:39:54Z INFO    CHANGE https://www.makeviral.ai/mcp  tools=36  {'changed': 2}
+2026-12-21 13:39:55Z INFO    remote progress: 1800/62671 (3%) | ok 716 | failed 1084 | 35.6/s | ~28m31s left
+2026-12-21 13:39:56Z INFO    CHANGE https://merchmaker.ai/mcp  tools=24  {'changed': 2}
+2026-12-21 13:39:57Z INFO    CHANGE https://mcp.meshive.ai/mcp  tools=102  {'changed': 3}
+2026-12-21 13:39:58Z INFO    remote progress: 1900/62671 (3%) | ok 757 | failed 1143 | 35.4/s | ~28m35s left
+2026-12-21 13:40:00Z INFO    remote progress: 2000/62671 (3%) | ok 794 | failed 1206 | 35.7/s | ~28m19s left
+2026-12-21 13:40:03Z INFO    remote progress: 2100/62671 (3%) | ok 826 | failed 1274 | 35.6/s | ~28m20s left
+2026-12-21 13:40:04Z INFO    CHANGE https://mcp.ohmyfin.ai/mcp?from=registry-invoice  tools=41  {'changed': 1}
+2026-12-21 13:40:04Z INFO    CHANGE https://mcp.ohmyfin.ai/mcp?from=registry-sanctions  tools=41  {'changed': 1}
+2026-12-21 13:40:04Z INFO    CHANGE https://mcp.ohmyfin.ai/mcp  tools=41  {'changed': 1}
+2026-12-21 13:40:07Z INFO    remote progress: 2200/62671 (4%) | ok 853 | failed 1347 | 35.4/s | ~28m27s left
+2026-12-21 13:40:07Z INFO    CHANGE https://polywire.ai/mcp  tools=19  {'changed': 1}
+2026-12-21 13:40:08Z INFO    CHANGE https://docs.poly.ai/mcp  tools=3  {'changed': 1}
+2026-12-21 13:40:09Z INFO    remote progress: 2300/62671 (4%) | ok 895 | failed 1405 | 35.7/s | ~28m11s left
+2026-12-21 13:40:12Z INFO    remote progress: 2400/62671 (4%) | ok 917 | failed 1483 | 35.5/s | ~28m16s left
+2026-12-21 13:40:13Z INFO    CHANGE https://mcp.robowrite.ai/mcp  tools=92  {'changed': 4}
+2026-12-21 13:40:14Z INFO    remote progress: 2500/62671 (4%) | ok 957 | failed 1543 | 35.7/s | ~28m05s left
+2026-12-21 13:40:18Z INFO    remote progress: 2600/62671 (4%) | ok 981 | failed 1619 | 35.5/s | ~28m11s left
+2026-12-21 13:40:19Z INFO    CHANGE https://mcp.shumi.ai/mcp  tools=42  {'new': 1}
+2026-12-21 13:40:20Z INFO    remote progress: 2700/62671 (4%) | ok 1022 | failed 1678 | 35.7/s | ~28m01s left
+2026-12-21 13:40:23Z INFO    remote progress: 2800/62671 (4%) | ok 1060 | failed 1740 | 35.6/s | ~28m00s left
+2026-12-21 13:40:26Z INFO    remote progress: 2900/62671 (5%) | ok 1099 | failed 1801 | 35.4/s | ~28m10s left
+2026-12-21 13:40:29Z INFO    remote progress: 3000/62671 (5%) | ok 1133 | failed 1867 | 35.5/s | ~28m01s left
+2026-12-21 13:40:32Z INFO    remote progress: 3100/62671 (5%) | ok 1163 | failed 1937 | 35.3/s | ~28m05s left
+2026-12-21 13:40:34Z INFO    remote progress: 3200/62671 (5%) | ok 1189 | failed 2011 | 35.6/s | ~27m52s left
+2026-12-21 13:40:37Z INFO    remote progress: 3300/62671 (5%) | ok 1246 | failed 2054 | 35.5/s | ~27m50s left
+2026-12-21 13:40:38Z INFO    CHANGE https://learn.ypai.ai/mcp  tools=4  {'new': 1, 'changed': 1}
+2026-12-21 13:40:40Z INFO    remote progress: 3400/62671 (5%) | ok 1295 | failed 2105 | 35.6/s | ~27m45s left
+2026-12-21 13:40:41Z INFO    CHANGE https://mcp.armdex.am/mcp  tools=36  {'new': 2, 'changed': 1}
+2026-12-21 13:40:43Z INFO    remote progress: 3500/62671 (6%) | ok 1340 | failed 2160 | 35.5/s | ~27m44s left
+2026-12-21 13:40:45Z INFO    CHANGE https://bestmacapps.app/mcp  tools=7  {'new': 7}
+2026-12-21 13:40:45Z INFO    remote progress: 3600/62671 (6%) | ok 1375 | failed 2225 | 35.7/s | ~27m35s left
+2026-12-21 13:40:48Z INFO    remote progress: 3700/62671 (6%) | ok 1416 | failed 2284 | 35.6/s | ~27m36s left
+2026-12-21 13:40:50Z INFO    CHANGE https://chopit.app/mcp  tools=13  {'changed': 13, 'removed': 20}
+2026-12-21 13:40:51Z INFO    remote progress: 3800/62671 (6%) | ok 1470 | failed 2330 | 35.5/s | ~27m37s left
+2026-12-21 13:40:52Z INFO    CHANGE https://mcp.flashift.app/mcp  tools=5  {'new': 5}
+2026-12-21 13:40:54Z INFO    remote progress: 3900/62671 (6%) | ok 1502 | failed 2398 | 35.6/s | ~27m30s left
+2026-12-21 13:40:57Z INFO    remote progress: 4000/62671 (6%) | ok 1541 | failed 2459 | 35.6/s | ~27m29s left
+2026-12-21 13:40:58Z INFO    CHANGE https://getleash.app/mcp  tools=209  {'new': 5}
+2026-12-21 13:40:59Z INFO    remote progress: 4100/62671 (7%) | ok 1576 | failed 2524 | 35.7/s | ~27m22s left
+2026-12-21 13:41:03Z INFO    remote progress: 4200/62671 (7%) | ok 1610 | failed 2590 | 35.5/s | ~27m27s left
+2026-12-21 13:41:06Z INFO    remote progress: 4300/62671 (7%) | ok 1643 | failed 2657 | 35.5/s | ~27m24s left
+2026-12-21 13:41:09Z INFO    remote progress: 4400/62671 (7%) | ok 1697 | failed 2703 | 35.5/s | ~27m23s left
+2026-12-21 13:41:11Z INFO    remote progress: 4500/62671 (7%) | ok 1779 | failed 2721 | 35.6/s | ~27m13s left
+2026-12-21 13:41:13Z INFO    remote progress: 4600/62671 (7%) | ok 1840 | failed 2760 | 35.7/s | ~27m08s left
+2026-12-21 13:41:15Z INFO    CHANGE https://protocols.pulsy.app/mcp  tools=12  {'new': 12}
+2026-12-21 13:41:15Z INFO    CHANGE https://qusou.app/mcp  tools=14  {'changed': 1}
+2026-12-21 13:41:16Z INFO    remote progress: 4700/62671 (7%) | ok 1887 | failed 2813 | 35.8/s | ~27m00s left
+2026-12-21 13:41:19Z INFO    remote progress: 4800/62671 (8%) | ok 1933 | failed 2867 | 35.7/s | ~27m00s left
+2026-12-21 13:41:21Z INFO    CHANGE https://shopfront.app/api/mcp  tools=13  {'changed': 5}
+2026-12-21 13:41:21Z INFO    remote progress: 4900/62671 (8%) | ok 1964 | failed 2936 | 35.8/s | ~26m54s left
+2026-12-21 13:41:22Z INFO    CHANGE https://www.sportarena.app/api/ai/mcp  tools=3  {'changed': 1}
+2026-12-21 13:41:25Z INFO    remote progress: 5000/62671 (8%) | ok 2003 | failed 2997 | 35.7/s | ~26m56s left
+2026-12-21 13:41:27Z INFO    remote progress: 5100/62671 (8%) | ok 2032 | failed 3068 | 35.8/s | ~26m50s left
+2026-12-21 13:41:30Z INFO    remote progress: 5200/62671 (8%) | ok 2045 | failed 3155 | 35.6/s | ~26m53s left
+2026-12-21 13:41:33Z INFO    remote progress: 5300/62671 (8%) | ok 2064 | failed 3236 | 35.6/s | ~26m49s left
+2026-12-21 13:41:33Z INFO    CHANGE https://cropframe-tools.vercel.app/mcp  tools=2  {'new': 2}
+2026-12-21 13:41:34Z INFO    CHANGE https://fork-for-agents.vercel.app/api/mcp  tools=23  {'changed': 1}
+2026-12-21 13:41:35Z INFO    remote progress: 5400/62671 (9%) | ok 2113 | failed 3287 | 35.8/s | ~26m41s left
+2026-12-21 13:41:36Z INFO    CHANGE https://fork.zone/api/mcp  tools=23  {'changed': 1}
+2026-12-21 13:41:38Z INFO    remote progress: 5500/62671 (9%) | ok 2137 | failed 3363 | 35.9/s | ~26m31s left
+2026-12-21 13:41:38Z INFO    CHANGE https://windchaser.app/mcp  tools=6  {'changed': 6}
+2026-12-21 13:41:40Z INFO    remote progress: 5600/62671 (9%) | ok 2146 | failed 3454 | 36.0/s | ~26m23s left
+2026-12-21 13:41:44Z INFO    remote progress: 5700/62671 (9%) | ok 2215 | failed 3485 | 35.8/s | ~26m30s left
+2026-12-21 13:41:46Z INFO    remote progress: 5800/62671 (9%) | ok 2255 | failed 3545 | 35.9/s | ~26m26s left
+2026-12-21 13:41:50Z INFO    remote progress: 5900/62671 (9%) | ok 2342 | failed 3558 | 35.7/s | ~26m32s left
+2026-12-21 13:41:50Z INFO    CHANGE https://tasmaniamcp.com.au/mcp  tools=23  {'new': 1, 'changed': 6}
+2026-12-21 13:41:54Z INFO    remote progress: 6000/62671 (10%) | ok 2415 | failed 3585 | 35.4/s | ~26m43s left
+2026-12-21 13:41:56Z INFO    CHANGE https://agentconcierge.biz/mcp  tools=143  {'changed': 16, 'removed': 2}
+2026-12-21 13:41:56Z INFO    CHANGE https://agentconcierge.biz/mcp?ref=mcp-registry  tools=143  {'changed': 16, 'removed': 2}
+2026-12-21 13:41:58Z INFO    remote progress: 6100/62671 (10%) | ok 2475 | failed 3625 | 35.1/s | ~26m50s left
+2026-12-21 13:42:03Z INFO    remote progress: 6200/62671 (10%) | ok 2527 | failed 3673 | 34.8/s | ~27m01s left
+2026-12-21 13:42:04Z INFO    CHANGE https://api.trainerconnect.com.br/mcp  tools=293  {'duplicate_name': 1}
+2026-12-21 13:42:06Z INFO    remote progress: 6300/62671 (10%) | ok 2572 | failed 3728 | 34.7/s | ~27m02s left
+2026-12-21 13:42:09Z INFO    remote progress: 6400/62671 (10%) | ok 2649 | failed 3751 | 34.8/s | ~26m59s left
+2026-12-21 13:42:11Z INFO    remote progress: 6500/62671 (10%) | ok 2713 | failed 3787 | 34.8/s | ~26m53s left
+2026-12-21 13:42:12Z INFO    CHANGE https://cryptomarkets.cc/mcp  tools=10  {'changed': 3}
+2026-12-21 13:42:12Z INFO    CHANGE https://hlist.cc/api/mcp  tools=3  {'changed': 1}
+2026-12-21 13:42:15Z INFO    remote progress: 6600/62671 (11%) | ok 2775 | failed 3825 | 34.6/s | ~27m01s left
+2026-12-21 13:42:19Z INFO    remote progress: 6700/62671 (11%) | ok 2830 | failed 3870 | 34.5/s | ~27m02s left
+2026-12-21 13:42:22Z INFO    remote progress: 6800/62671 (11%) | ok 2848 | failed 3952 | 34.5/s | ~26m59s left
+2026-12-21 13:42:23Z INFO    CHANGE https://clinelia.cl/mcp  tools=5  {'changed': 2}
+2026-12-21 13:42:24Z INFO    CHANGE https://agent-tools.cloud/mcp-discovery  tools=23  {'changed': 2}
+2026-12-21 13:42:24Z INFO    remote progress: 6900/62671 (11%) | ok 2884 | failed 4016 | 34.5/s | ~26m56s left
+2026-12-21 13:42:24Z INFO    CHANGE https://datamint.cloud/mcp  tools=7  {'changed': 2}
+2026-12-21 13:42:29Z INFO    CHANGE https://elron.club/api/agent/public/mcp  tools=52  {'changed': 7}
+2026-12-21 13:42:30Z INFO    remote progress: 7000/62671 (11%) | ok 2930 | failed 4070 | 34.1/s | ~27m12s left
+2026-12-21 13:42:36Z INFO    remote progress: 7100/62671 (11%) | ok 2992 | failed 4108 | 33.6/s | ~27m35s left
+2026-12-21 13:42:38Z INFO    CHANGE https://api.wantobuy.com.cn/mcp  tools=34  {'new': 34}
+2026-12-21 13:42:39Z INFO    remote progress: 7200/62671 (11%) | ok 3058 | failed 4142 | 33.6/s | ~27m32s left
+2026-12-21 13:42:40Z INFO    CHANGE https://nova.civai.co/mcp/agents/research-agent  tools=2  {'removed': 2}
+2026-12-21 13:42:40Z INFO    CHANGE https://mcp.deadbrands.co/arena/mcp  tools=579  {'new': 4, 'changed': 1}
+2026-12-21 13:42:40Z INFO    CHANGE https://nova.civai.co/mcp/agents/support-agent-admin  tools=164  {'changed': 2}
+2026-12-21 13:42:41Z INFO    CHANGE https://esimcompare.co/mcp  tools=7  {'changed': 3}
+2026-12-21 13:42:41Z INFO    remote progress: 7300/62671 (12%) | ok 3115 | failed 4185 | 33.6/s | ~27m25s left
+2026-12-21 13:42:44Z INFO    remote progress: 7400/62671 (12%) | ok 3170 | failed 4230 | 33.6/s | ~27m22s left
+2026-12-21 13:42:48Z INFO    remote progress: 7500/62671 (12%) | ok 3213 | failed 4287 | 33.6/s | ~27m21s left
+2026-12-21 13:42:50Z INFO    CHANGE https://underbook-mcp.underbook.workers.dev/mcp  tools=2  {'changed': 1}
+2026-12-21 13:42:50Z INFO    remote progress: 7600/62671 (12%) | ok 3264 | failed 4336 | 33.6/s | ~27m16s left
+2026-12-21 13:42:53Z INFO    CHANGE https://sam.1102tools.com/mcp  tools=6  {'changed': 1}
+2026-12-21 13:42:53Z INFO    CHANGE https://acquisition-gov.1102tools.com/mcp  tools=5  {'changed': 5}
+2026-12-21 13:42:53Z INFO    remote progress: 7700/62671 (12%) | ok 3326 | failed 4374 | 33.6/s | ~27m13s left
+2026-12-21 13:42:54Z INFO    CHANGE https://yougame.co/mcp  tools=52  {'changed': 6}
+2026-12-21 13:42:56Z INFO    remote progress: 7800/62671 (12%) | ok 3391 | failed 4409 | 33.7/s | ~27m10s left
+2026-12-21 13:43:06Z INFO    remote progress: 7900/62671 (13%) | ok 3482 | failed 4418 | 32.7/s | ~27m55s left
+2026-12-21 13:43:15Z INFO    CHANGE https://a2awire.com/mcp/benchmarks/fc-push-stock-17nov-f9742f15-q2/http  tools=58  {'new': 13}
+2026-12-21 13:43:17Z INFO    remote progress: 8000/62671 (13%) | ok 3574 | failed 4426 | 31.7/s | ~28m46s left
+2026-12-21 13:43:20Z INFO    remote progress: 8100/62671 (13%) | ok 3641 | failed 4459 | 31.7/s | ~28m41s left
+2026-12-21 13:43:23Z INFO    remote progress: 8200/62671 (13%) | ok 3694 | failed 4506 | 31.7/s | ~28m38s left
+2026-12-21 13:43:26Z INFO    remote progress: 8300/62671 (13%) | ok 3749 | failed 4551 | 31.7/s | ~28m33s left
+2026-12-21 13:43:28Z INFO    remote progress: 8400/62671 (13%) | ok 3817 | failed 4583 | 31.8/s | ~28m25s left
+2026-12-21 13:43:29Z INFO    CHANGE https://agentreadyreport.com/mcp  tools=2  {'new': 2}
+2026-12-21 13:43:31Z INFO    CHANGE https://artemisia.comercial-asb-sl.workers.dev/mcp  tools=9  {'new': 1, 'changed': 1}
+2026-12-21 13:43:31Z INFO    remote progress: 8500/62671 (14%) | ok 3885 | failed 4615 | 31.8/s | ~28m21s left
+2026-12-21 13:43:33Z INFO    CHANGE https://akuryo.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://kanto.aigamenavi.com/mcp  tools=5  {'new': 5}
+2026-12-21 13:43:33Z INFO    CHANGE https://kanto-rg.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://alefgard.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://tenku.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://michibikare.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://densetsu.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://johto-gold.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://maboroshi.aigamenavi.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:43:33Z INFO    CHANGE https://aifintechindex.com/api/functions/mcp  tools=9  {'changed': 3}
+2026-12-21 13:43:34Z INFO    remote progress: 8600/62671 (14%) | ok 3953 | failed 4647 | 31.9/s | ~28m12s left
+2026-12-21 13:43:36Z INFO    CHANGE https://airiskaware.com/api/mcp  tools=6  {'changed': 1}
+2026-12-21 13:43:36Z INFO    CHANGE https://aisafetyobservatory.com/mcp  tools=7  {'changed': 2}
+2026-12-21 13:43:37Z INFO    remote progress: 8700/62671 (14%) | ok 4024 | failed 4676 | 32.0/s | ~28m08s left
+2026-12-21 13:43:37Z INFO    CHANGE https://aisafetyforum.com/asf-mcp.php  tools=8  {'changed': 1}
+2026-12-21 13:43:38Z INFO    CHANGE https://api.website.prod.akaion.com/mcp/kaio  tools=6  {'changed': 1}
+2026-12-21 13:43:39Z INFO    remote progress: 8800/62671 (14%) | ok 4074 | failed 4726 | 32.0/s | ~28m02s left
+2026-12-21 13:43:42Z INFO    remote progress: 8900/62671 (14%) | ok 4145 | failed 4755 | 32.0/s | ~27m59s left
+2026-12-21 13:43:44Z INFO    CHANGE https://amazap.com/mcp  tools=28  {'changed': 1}
+2026-12-21 13:43:46Z INFO    remote progress: 9000/62671 (14%) | ok 4202 | failed 4798 | 32.0/s | ~27m56s left
+2026-12-21 13:43:46Z INFO    CHANGE https://angelscohq.com/aether/mcp  tools=15  {'changed': 2}
+2026-12-21 13:43:46Z INFO    CHANGE https://anonymousanalysts.com/mcp  tools=8  {'new': 8}
+2026-12-21 13:43:48Z INFO    remote progress: 9100/62671 (15%) | ok 4281 | failed 4819 | 32.1/s | ~27m48s left
+2026-12-21 13:43:51Z INFO    remote progress: 9200/62671 (15%) | ok 4341 | failed 4859 | 32.1/s | ~27m44s left
+2026-12-21 13:43:54Z INFO    remote progress: 9300/62671 (15%) | ok 4397 | failed 4903 | 32.1/s | ~27m41s left
+2026-12-21 13:43:57Z INFO    remote progress: 9400/62671 (15%) | ok 4451 | failed 4949 | 32.2/s | ~27m35s left
+2026-12-21 13:43:57Z INFO    CHANGE https://spots.astoraholding.com/mcp  tools=3  {'new': 3}
+2026-12-21 13:43:58Z INFO    CHANGE https://game.astoraholding.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:44:00Z INFO    CHANGE https://signal.authichain.com/mcp  tools=3  {'new': 2}
+2026-12-21 13:44:00Z INFO    remote progress: 9500/62671 (15%) | ok 4513 | failed 4987 | 32.2/s | ~27m32s left
+2026-12-21 13:44:03Z INFO    remote progress: 9600/62671 (15%) | ok 4563 | failed 5037 | 32.1/s | ~27m31s left
+2026-12-21 13:44:06Z INFO    remote progress: 9700/62671 (15%) | ok 4613 | failed 5087 | 32.2/s | ~27m25s left
+2026-12-21 13:44:06Z INFO    CHANGE https://batchatlas.com/mcp  tools=17  {'new': 3}
+2026-12-21 13:44:07Z INFO    CHANGE https://supplier.baidu.com/api/mcp  tools=6  {'new': 1}
+2026-12-21 13:44:08Z INFO    CHANGE https://beforeshare.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:44:08Z INFO    CHANGE https://www.begapunk.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:44:09Z INFO    remote progress: 9800/62671 (16%) | ok 4671 | failed 5129 | 32.2/s | ~27m22s left
+2026-12-21 13:44:09Z INFO    CHANGE https://bestneoclouds.com/mcp  tools=5  {'new': 5}
+2026-12-21 13:44:11Z INFO    CHANGE https://bingeseries.com/mcp  tools=2  {'new': 2}
+2026-12-21 13:44:11Z INFO    remote progress: 9900/62671 (16%) | ok 4731 | failed 5169 | 32.3/s | ~27m15s left
+2026-12-21 13:44:14Z INFO    remote progress: 10000/62671 (16%) | ok 4784 | failed 5216 | 32.3/s | ~27m12s left
+2026-12-21 13:44:15Z INFO    CHANGE https://boardshell.com/mcp  tools=3  {'new': 3}
+2026-12-21 13:44:18Z INFO    remote progress: 10100/62671 (16%) | ok 4850 | failed 5250 | 32.2/s | ~27m10s left
+2026-12-21 13:44:18Z INFO    CHANGE https://botsafezone.com/mcp  tools=7  {'changed': 1}
+2026-12-21 13:44:20Z INFO    remote progress: 10200/62671 (16%) | ok 4920 | failed 5280 | 32.3/s | ~27m04s left
+2026-12-21 13:44:21Z INFO    CHANGE https://api.brainiall.com/mcp/image/mcp  tools=10  {'new': 10}
+2026-12-21 13:44:22Z INFO    CHANGE https://brofindai.com/api/mcp  tools=5  {'changed': 1}
+2026-12-21 13:44:22Z INFO    CHANGE https://api.brainiall.com/mcp/pronunciation/mcp  tools=14  {'new': 14}
+2026-12-21 13:44:23Z INFO    remote progress: 10300/62671 (16%) | ok 4975 | failed 5325 | 32.3/s | ~27m00s left
+2026-12-21 13:44:26Z INFO    remote progress: 10400/62671 (17%) | ok 5041 | failed 5359 | 32.3/s | ~26m56s left
+2026-12-21 13:44:29Z INFO    remote progress: 10500/62671 (17%) | ok 5110 | failed 5390 | 32.4/s | ~26m51s left
+2026-12-21 13:44:32Z INFO    remote progress: 10600/62671 (17%) | ok 5176 | failed 5424 | 32.4/s | ~26m47s left
+2026-12-21 13:44:33Z INFO    CHANGE https://certidaoapostilada.com/mcp  tools=4  {'changed': 3}
+2026-12-21 13:44:35Z INFO    remote progress: 10700/62671 (17%) | ok 5229 | failed 5471 | 32.4/s | ~26m44s left
+2026-12-21 13:44:35Z INFO    CHANGE https://api.char-gen.com/mcp  tools=246  {'changed': 5}
+2026-12-21 13:44:37Z INFO    remote progress: 10800/62671 (17%) | ok 5283 | failed 5517 | 32.5/s | ~26m37s left
+2026-12-21 13:44:40Z INFO    remote progress: 10900/62671 (17%) | ok 5350 | failed 5550 | 32.5/s | ~26m33s left
+2026-12-21 13:44:42Z INFO    remote progress: 11000/62671 (18%) | ok 5420 | failed 5580 | 32.5/s | ~26m27s left
+2026-12-21 13:44:42Z INFO    CHANGE https://clearforspain.com/mcp  tools=3  {'changed': 1}
+2026-12-21 13:44:43Z INFO    CHANGE https://clear-to-fly.com/mcp  tools=14  {'changed': 1}
+2026-12-21 13:44:44Z INFO    CHANGE https://www.clicassure.com/mcp  tools=12  {'new': 1, 'changed': 10}
+2026-12-21 13:44:45Z INFO    remote progress: 11100/62671 (18%) | ok 5467 | failed 5633 | 32.5/s | ~26m24s left
+2026-12-21 13:44:47Z INFO    CHANGE https://codebloomgift.com/mcp  tools=2  {'changed': 1}
+2026-12-21 13:44:49Z INFO    remote progress: 11200/62671 (18%) | ok 5525 | failed 5675 | 32.5/s | ~26m22s left
+2026-12-21 13:44:49Z INFO    CHANGE https://comparemsps.com/mcp  tools=7  {'new': 2, 'changed': 1}
+2026-12-21 13:44:51Z INFO    CHANGE https://connectorcrew.com/mcp  tools=12  {'changed': 1}
+2026-12-21 13:44:51Z INFO    remote progress: 11300/62671 (18%) | ok 5579 | failed 5721 | 32.6/s | ~26m15s left
+2026-12-21 13:44:52Z INFO    CHANGE https://api.consentradar.com/mcp  tools=16  {'new': 16}
+2026-12-21 13:44:54Z INFO    remote progress: 11400/62671 (18%) | ok 5633 | failed 5767 | 32.6/s | ~26m12s left
+2026-12-21 13:44:57Z INFO    remote progress: 11500/62671 (18%) | ok 5689 | failed 5811 | 32.6/s | ~26m10s left
+2026-12-21 13:45:00Z INFO    CHANGE https://csatzo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:00Z INFO    remote progress: 11600/62671 (19%) | ok 5755 | failed 5845 | 32.6/s | ~26m05s left
+2026-12-21 13:45:00Z INFO    CHANGE https://cryptokeyhole.com/api/v1/mcp  tools=24  {'new': 5}
+2026-12-21 13:45:02Z INFO    CHANGE https://curtilo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:04Z INFO    remote progress: 11700/62671 (19%) | ok 5828 | failed 5872 | 32.6/s | ~26m04s left
+2026-12-21 13:45:05Z INFO    CHANGE https://dailylogdesk.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:05Z INFO    CHANGE https://damagerestorehq.com/mcp  tools=15  {'new': 15}
+2026-12-21 13:45:06Z INFO    remote progress: 11800/62671 (19%) | ok 5902 | failed 5898 | 32.6/s | ~26m00s left
+2026-12-21 13:45:10Z INFO    CHANGE https://declara5472.com/mcp  tools=3  {'changed': 2}
+2026-12-21 13:45:10Z INFO    remote progress: 11900/62671 (19%) | ok 5962 | failed 5938 | 32.6/s | ~25m58s left
+2026-12-21 13:45:11Z INFO    CHANGE https://defectbird.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:11Z INFO    CHANGE https://deflectvo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:12Z INFO    remote progress: 12000/62671 (19%) | ok 6028 | failed 5972 | 32.6/s | ~25m52s left
+2026-12-21 13:45:13Z INFO    CHANGE https://depreo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:15Z INFO    remote progress: 12100/62671 (19%) | ok 6098 | failed 6002 | 32.6/s | ~25m48s left
+2026-12-21 13:45:17Z INFO    CHANGE https://disdettalampo.com/mcp  tools=4  {'changed': 2}
+2026-12-21 13:45:17Z INFO    CHANGE https://disclovo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:17Z INFO    CHANGE https://dispatchzo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:18Z INFO    CHANGE https://dixipolis.com/api/mcp  tools=5  {'changed': 1}
+2026-12-21 13:45:18Z INFO    remote progress: 12200/62671 (19%) | ok 6157 | failed 6043 | 32.7/s | ~25m43s left
+2026-12-21 13:45:18Z INFO    CHANGE https://dividvo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:19Z INFO    CHANGE https://api.dmcarated.com/mcp  tools=16  {'new': 16}
+2026-12-21 13:45:21Z INFO    remote progress: 12300/62671 (20%) | ok 6227 | failed 6073 | 32.7/s | ~25m40s left
+2026-12-21 13:45:21Z INFO    CHANGE https://doorsetbook.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:23Z INFO    CHANGE https://insights.drivaron.com/mcp  tools=5  {'changed': 4}
+2026-12-21 13:45:23Z INFO    CHANGE https://drawscheduleworks.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:45:24Z INFO    remote progress: 12400/62671 (20%) | ok 6294 | failed 6106 | 32.7/s | ~25m36s left
+2026-12-21 13:45:26Z INFO    CHANGE https://mcp.dugun.com/mcp  tools=7  {'changed': 2}
+2026-12-21 13:45:26Z INFO    remote progress: 12500/62671 (20%) | ok 6351 | failed 6149 | 32.7/s | ~25m32s left
+2026-12-21 13:45:28Z INFO    CHANGE https://atrium.eclrey.com/mcp  tools=31  {'new': 2, 'changed': 1}
+2026-12-21 13:45:29Z INFO    remote progress: 12600/62671 (20%) | ok 6392 | failed 6208 | 32.8/s | ~25m28s left
+2026-12-21 13:45:32Z INFO    remote progress: 12700/62671 (20%) | ok 6459 | failed 6241 | 32.7/s | ~25m26s left
+2026-12-21 13:45:32Z INFO    CHANGE https://elitebids.eliteaiempire.com/mcp  tools=1  {'changed': 1, 'removed': 3}
+2026-12-21 13:45:33Z INFO    CHANGE https://envvault.eliteaiempire.com/mcp  tools=1  {'changed': 1, 'removed': 3}
+2026-12-21 13:45:35Z INFO    remote progress: 12800/62671 (20%) | ok 6526 | failed 6274 | 32.8/s | ~25m21s left
+2026-12-21 13:45:38Z INFO    remote progress: 12900/62671 (21%) | ok 6582 | failed 6318 | 32.8/s | ~25m17s left
+2026-12-21 13:45:41Z INFO    remote progress: 13000/62671 (21%) | ok 6650 | failed 6350 | 32.8/s | ~25m13s left
+2026-12-21 13:45:44Z INFO    remote progress: 13100/62671 (21%) | ok 6707 | failed 6393 | 32.8/s | ~25m10s left
+2026-12-21 13:45:46Z INFO    CHANGE https://mcp.f1ow.com/x402  tools=63  {'changed': 4}
+2026-12-21 13:45:47Z INFO    remote progress: 13200/62671 (21%) | ok 6775 | failed 6425 | 32.8/s | ~25m07s left
+2026-12-21 13:45:48Z INFO    CHANGE https://api.fairmarkaudit.com/mcp  tools=3  {'new': 3}
+2026-12-21 13:45:48Z INFO    CHANGE https://api.fastcac.com/mcp  tools=49  {'changed': 2}
+2026-12-21 13:45:49Z INFO    remote progress: 13300/62671 (21%) | ok 6833 | failed 6467 | 32.8/s | ~25m03s left
+2026-12-21 13:45:52Z INFO    remote progress: 13400/62671 (21%) | ok 6891 | failed 6509 | 32.9/s | ~24m59s left
+2026-12-21 13:45:55Z INFO    remote progress: 13500/62671 (22%) | ok 6952 | failed 6548 | 32.9/s | ~24m56s left
+2026-12-21 13:45:57Z INFO    CHANGE https://mcp.flat-hunt.com/mcp  tools=12  {'changed': 1}
+2026-12-21 13:45:58Z INFO    remote progress: 13600/62671 (22%) | ok 7004 | failed 6596 | 32.9/s | ~24m52s left
+2026-12-21 13:46:00Z INFO    CHANGE https://www.foodleaks.com/api/mcp  tools=1  {'new': 1}
+2026-12-21 13:46:01Z INFO    remote progress: 13700/62671 (22%) | ok 7059 | failed 6641 | 32.9/s | ~24m49s left
+2026-12-21 13:46:22Z INFO    remote progress: 13800/62671 (22%) | ok 7120 | failed 6680 | 31.5/s | ~25m49s left
+2026-12-21 13:46:25Z INFO    remote progress: 13900/62671 (22%) | ok 7190 | failed 6710 | 31.5/s | ~25m46s left
+2026-12-21 13:46:29Z INFO    remote progress: 14000/62671 (22%) | ok 7243 | failed 6757 | 31.5/s | ~25m43s left
+2026-12-21 13:46:32Z INFO    remote progress: 14100/62671 (22%) | ok 7309 | failed 6791 | 31.5/s | ~25m41s left
+2026-12-21 13:46:32Z INFO    CHANGE https://www.getcleed.com/api/mcp  tools=39  {'new': 2, 'changed': 8, 'removed': 1}
+2026-12-21 13:46:33Z INFO    CHANGE https://getecommerceleads.com/api/mcp  tools=22  {'new': 1}
+2026-12-21 13:46:35Z INFO    remote progress: 14200/62671 (23%) | ok 7356 | failed 6844 | 31.5/s | ~25m36s left
+2026-12-21 13:46:37Z INFO    remote progress: 14300/62671 (23%) | ok 7412 | failed 6888 | 31.6/s | ~25m31s left
+2026-12-21 13:46:40Z INFO    remote progress: 14400/62671 (23%) | ok 7465 | failed 6935 | 31.6/s | ~25m27s left
+2026-12-21 13:46:41Z INFO    CHANGE https://ygift.app/mcp  tools=16  {'new': 4, 'changed': 4}
+2026-12-21 13:46:41Z INFO    CHANGE https://giftcheckertg.com/mcp  tools=16  {'new': 4, 'changed': 4}
+2026-12-21 13:46:44Z INFO    remote progress: 14500/62671 (23%) | ok 7527 | failed 6973 | 31.6/s | ~25m26s left
+2026-12-21 13:46:45Z INFO    CHANGE https://container.googleapis.com/mcp  tools=27  {'changed': 1}
+2026-12-21 13:46:46Z INFO    remote progress: 14600/62671 (23%) | ok 7577 | failed 7023 | 31.6/s | ~25m20s left
+2026-12-21 13:46:48Z INFO    CHANGE https://gpuclusterlease.com/mcp  tools=3  {'new': 3}
+2026-12-21 13:46:48Z INFO    CHANGE https://gpucolocationquote.com/mcp  tools=3  {'new': 3}
+2026-12-21 13:46:48Z INFO    CHANGE https://gpugenerationupgrade.com/mcp  tools=3  {'new': 3}
+2026-12-21 13:46:50Z INFO    remote progress: 14700/62671 (23%) | ok 7620 | failed 7080 | 31.6/s | ~25m19s left
+2026-12-21 13:46:52Z INFO    CHANGE https://gruduls.com/mcp  tools=22  {'new': 1}
+2026-12-21 13:46:53Z INFO    remote progress: 14800/62671 (24%) | ok 7680 | failed 7120 | 31.6/s | ~25m14s left
+2026-12-21 13:46:53Z INFO    CHANGE https://back.guruwalk.com/mcp  tools=6  {'changed': 1}
+2026-12-21 13:46:56Z INFO    remote progress: 14900/62671 (24%) | ok 7744 | failed 7156 | 31.6/s | ~25m10s left
+2026-12-21 13:46:56Z INFO    CHANGE https://hausklasse.com/mcp  tools=3  {'changed': 1}
+2026-12-21 13:46:57Z INFO    CHANGE https://www.healthspanintel.com/api/mcp  tools=30  {'changed': 1}
+2026-12-21 13:46:58Z INFO    remote progress: 15000/62671 (24%) | ok 7806 | failed 7194 | 31.7/s | ~25m05s left
+2026-12-21 13:46:58Z INFO    CHANGE https://hellonewname.com/mcp  tools=2  {'changed': 2}
+2026-12-21 13:47:00Z INFO    CHANGE https://www.hemelion.com/mcp  tools=6  {'new': 6}
+2026-12-21 13:47:01Z INFO    remote progress: 15100/62671 (24%) | ok 7853 | failed 7247 | 31.7/s | ~25m00s left
+2026-12-21 13:47:02Z INFO    CHANGE https://app.hnwichronicles.com/api/mcp  tools=7  {'new': 1}
+2026-12-21 13:47:04Z INFO    CHANGE https://hongkongllc.com/mcp  tools=3  {'changed': 2}
+2026-12-21 13:47:04Z INFO    remote progress: 15200/62671 (24%) | ok 7891 | failed 7309 | 31.7/s | ~24m58s left
+2026-12-21 13:47:07Z INFO    remote progress: 15300/62671 (24%) | ok 7949 | failed 7351 | 31.7/s | ~24m55s left
+2026-12-21 13:47:08Z INFO    CHANGE https://api.hydrafetch.com/mcp  tools=26  {'changed': 2, 'removed': 3}
+2026-12-21 13:47:10Z INFO    CHANGE https://iceagegamer.com/mcp  tools=28  {'new': 17, 'changed': 9, 'removed': 40}
+2026-12-21 13:47:10Z INFO    remote progress: 15400/62671 (25%) | ok 7997 | failed 7403 | 31.7/s | ~24m50s left
+2026-12-21 13:47:11Z INFO    CHANGE https://relay.imagiolabs.com/mcp  tools=147  {'changed': 6}
+2026-12-21 13:47:13Z INFO    remote progress: 15500/62671 (25%) | ok 8040 | failed 7460 | 31.7/s | ~24m47s left
+2026-12-21 13:47:16Z INFO    remote progress: 15600/62671 (25%) | ok 8082 | failed 7518 | 31.7/s | ~24m42s left
+2026-12-21 13:47:18Z INFO    CHANGE https://instavar.com/api/mcp/templates  tools=29  {'changed': 4}
+2026-12-21 13:47:19Z INFO    remote progress: 15700/62671 (25%) | ok 8112 | failed 7588 | 31.8/s | ~24m38s left
+2026-12-21 13:47:21Z INFO    CHANGE https://italianpolicecertificate.com/mcp  tools=4  {'changed': 3}
+2026-12-21 13:47:22Z INFO    remote progress: 15800/62671 (25%) | ok 8181 | failed 7619 | 31.8/s | ~24m35s left
+2026-12-21 13:47:25Z INFO    remote progress: 15900/62671 (25%) | ok 8238 | failed 7662 | 31.8/s | ~24m32s left
+2026-12-21 13:47:25Z INFO    CHANGE https://jobsitecard.com/mcp  tools=2  {'changed': 2}
+2026-12-21 13:47:25Z INFO    CHANGE https://app.jobrona.com/mcp  tools=44  {'changed': 6}
+2026-12-21 13:47:26Z INFO    CHANGE https://itsha.com/mcp  tools=97  {'new': 3, 'changed': 7}
+2026-12-21 13:47:28Z INFO    CHANGE https://joingiftback.com/api/mcp  tools=14  {'changed': 1}
+2026-12-21 13:47:29Z INFO    remote progress: 16000/62671 (26%) | ok 8328 | failed 7672 | 31.7/s | ~24m30s left
+2026-12-21 13:47:31Z INFO    remote progress: 16100/62671 (26%) | ok 8412 | failed 7688 | 31.8/s | ~24m26s left
+2026-12-21 13:47:34Z INFO    remote progress: 16200/62671 (26%) | ok 8468 | failed 7732 | 31.8/s | ~24m22s left
+2026-12-21 13:47:37Z INFO    remote progress: 16300/62671 (26%) | ok 8522 | failed 7778 | 31.8/s | ~24m17s left
+2026-12-21 13:47:38Z INFO    CHANGE https://mcp.keyvex.com  tools=65  {'changed': 1}
+2026-12-21 13:47:40Z INFO    remote progress: 16400/62671 (26%) | ok 8583 | failed 7817 | 31.8/s | ~24m13s left
+2026-12-21 13:47:42Z INFO    CHANGE https://vps-9a2a130e.vps.ovh.net/mcp  tools=9  {'new': 9}
+2026-12-21 13:47:43Z INFO    remote progress: 16500/62671 (26%) | ok 8630 | failed 7870 | 31.8/s | ~24m10s left
+2026-12-21 13:47:43Z INFO    CHANGE https://api.krawlup.com/mcp  tools=33  {'changed': 1}
+2026-12-21 13:47:46Z INFO    remote progress: 16600/62671 (26%) | ok 8695 | failed 7905 | 31.8/s | ~24m06s left
+2026-12-21 13:47:48Z INFO    CHANGE https://api.lazyducklab.com/mcp  tools=5  {'new': 1, 'changed': 4}
+2026-12-21 13:47:49Z INFO    remote progress: 16700/62671 (27%) | ok 8745 | failed 7955 | 31.9/s | ~24m02s left
+2026-12-21 13:47:52Z INFO    remote progress: 16800/62671 (27%) | ok 8791 | failed 8009 | 31.9/s | ~23m59s left
+2026-12-21 13:47:55Z INFO    remote progress: 16900/62671 (27%) | ok 8839 | failed 8061 | 31.9/s | ~23m56s left
+2026-12-21 13:47:56Z INFO    CHANGE https://write.literess.com/mcp  tools=62  {'changed': 2}
+2026-12-21 13:47:56Z INFO    CHANGE https://loftsize.com/mcp  tools=2  {'changed': 1}
+2026-12-21 13:47:57Z INFO    remote progress: 17000/62671 (27%) | ok 8905 | failed 8095 | 31.9/s | ~23m51s left
+2026-12-21 13:48:00Z INFO    remote progress: 17100/62671 (27%) | ok 8949 | failed 8151 | 31.9/s | ~23m48s left
+2026-12-21 13:48:02Z INFO    CHANGE https://lyricsmove.com/mcp  tools=4  {'changed': 2}
+2026-12-21 13:48:04Z INFO    remote progress: 17200/62671 (27%) | ok 9004 | failed 8196 | 31.9/s | ~23m46s left
+2026-12-21 13:48:05Z INFO    CHANGE https://magic-envelope.com/api/mcp  tools=10  {'changed': 1}
+2026-12-21 13:48:07Z INFO    remote progress: 17300/62671 (28%) | ok 9044 | failed 8256 | 31.9/s | ~23m42s left
+2026-12-21 13:48:10Z INFO    remote progress: 17400/62671 (28%) | ok 9058 | failed 8342 | 31.9/s | ~23m39s left
+2026-12-21 13:48:13Z INFO    remote progress: 17500/62671 (28%) | ok 9059 | failed 8441 | 31.9/s | ~23m36s left
+2026-12-21 13:48:14Z INFO    CHANGE https://mandatzo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:16Z INFO    remote progress: 17600/62671 (28%) | ok 9114 | failed 8486 | 31.9/s | ~23m31s left
+2026-12-21 13:48:16Z INFO    CHANGE https://markupbird.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:17Z INFO    CHANGE https://mashzo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:18Z INFO    remote progress: 17700/62671 (28%) | ok 9171 | failed 8529 | 32.0/s | ~23m27s left
+2026-12-21 13:48:19Z INFO    CHANGE https://marketfido.com/mcp  tools=15  {'changed': 2}
+2026-12-21 13:48:21Z INFO    remote progress: 17800/62671 (28%) | ok 9259 | failed 8541 | 32.0/s | ~23m22s left
+2026-12-21 13:48:23Z INFO    remote progress: 17900/62671 (29%) | ok 9358 | failed 8542 | 32.1/s | ~23m16s left
+2026-12-21 13:48:25Z INFO    remote progress: 18000/62671 (29%) | ok 9446 | failed 8554 | 32.1/s | ~23m11s left
+2026-12-21 13:48:26Z INFO    CHANGE https://medcontra.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:28Z INFO    remote progress: 18100/62671 (29%) | ok 9501 | failed 8599 | 32.1/s | ~23m07s left
+2026-12-21 13:48:30Z INFO    CHANGE https://13f.microcapledger.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:48:31Z INFO    remote progress: 18200/62671 (29%) | ok 9561 | failed 8639 | 32.1/s | ~23m04s left
+2026-12-21 13:48:33Z INFO    CHANGE https://mivaroo.com/mcp  tools=377  {'new': 29}
+2026-12-21 13:48:34Z INFO    remote progress: 18300/62671 (29%) | ok 9619 | failed 8681 | 32.1/s | ~23m00s left
+2026-12-21 13:48:37Z INFO    remote progress: 18400/62671 (29%) | ok 9644 | failed 8756 | 32.1/s | ~22m58s left
+2026-12-21 13:48:40Z INFO    CHANGE https://monthendly.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:40Z INFO    remote progress: 18500/62671 (30%) | ok 9695 | failed 8805 | 32.1/s | ~22m54s left
+2026-12-21 13:48:42Z INFO    CHANGE https://mowrouteworks.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:43Z INFO    remote progress: 18600/62671 (30%) | ok 9754 | failed 8846 | 32.1/s | ~22m50s left
+2026-12-21 13:48:43Z INFO    CHANGE https://multiplesbook.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:44Z INFO    CHANGE https://mustvo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:46Z INFO    remote progress: 18700/62671 (30%) | ok 9824 | failed 8876 | 32.2/s | ~22m47s left
+2026-12-21 13:48:49Z INFO    remote progress: 18800/62671 (30%) | ok 9884 | failed 8916 | 32.2/s | ~22m43s left
+2026-12-21 13:48:49Z INFO    CHANGE https://mcp.nakchalin.com/mcp/public  tools=4  {'changed': 2}
+2026-12-21 13:48:51Z INFO    CHANGE https://netsheetly.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:51Z INFO    CHANGE https://api.newonrecord.com/mcp  tools=11  {'changed': 1}
+2026-12-21 13:48:52Z INFO    remote progress: 18900/62671 (30%) | ok 9945 | failed 8955 | 32.2/s | ~22m39s left
+2026-12-21 13:48:54Z INFO    CHANGE https://ninebix.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:54Z INFO    CHANGE https://www.niubiagent.com/mcp  tools=9  {'changed': 3}
+2026-12-21 13:48:55Z INFO    remote progress: 19000/62671 (30%) | ok 10007 | failed 8993 | 32.2/s | ~22m36s left
+2026-12-21 13:48:55Z INFO    CHANGE https://nofovo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:48:56Z INFO    CHANGE https://www.notacompany.com/mcp  tools=22  {'new': 2, 'changed': 5}
+2026-12-21 13:48:58Z INFO    remote progress: 19100/62671 (30%) | ok 10061 | failed 9039 | 32.2/s | ~22m33s left
+2026-12-21 13:49:00Z INFO    remote progress: 19200/62671 (31%) | ok 10125 | failed 9075 | 32.2/s | ~22m28s left
+2026-12-21 13:49:02Z INFO    CHANGE https://offdayly.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:02Z INFO    CHANGE https://octokampo.com/api/mcp  tools=9  {'changed': 2}
+2026-12-21 13:49:03Z INFO    remote progress: 19300/62671 (31%) | ok 10191 | failed 9109 | 32.2/s | ~22m25s left
+2026-12-21 13:49:04Z INFO    CHANGE https://ondorio.com/mcp  tools=7  {'new': 1, 'changed': 1}
+2026-12-21 13:49:05Z INFO    CHANGE https://onelifevibe.com/mcp/free  tools=29  {'readded': 1}
+2026-12-21 13:49:06Z INFO    remote progress: 19400/62671 (31%) | ok 10252 | failed 9148 | 32.2/s | ~22m21s left
+2026-12-21 13:49:07Z INFO    CHANGE https://saram-api.onrender.com/mcp/open?src=registry  tools=5  {'changed': 1}
+2026-12-21 13:49:10Z INFO    remote progress: 19500/62671 (31%) | ok 10310 | failed 9190 | 32.2/s | ~22m20s left
+2026-12-21 13:49:10Z INFO    CHANGE https://opexvo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:10Z INFO    CHANGE https://mycardfolio.com/api/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:11Z INFO    CHANGE https://orderpadledger.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:12Z INFO    CHANGE https://orgbix.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:12Z INFO    CHANGE https://orgplanly.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:12Z INFO    CHANGE https://mcp.ortexo.com/mcp  tools=49  {'changed': 2}
+2026-12-21 13:49:12Z INFO    CHANGE https://oscillian.com/mcp  tools=12  {'changed': 6}
+2026-12-21 13:49:13Z INFO    remote progress: 19600/62671 (31%) | ok 10366 | failed 9234 | 32.2/s | ~22m16s left
+2026-12-21 13:49:16Z INFO    remote progress: 19700/62671 (31%) | ok 10417 | failed 9283 | 32.2/s | ~22m13s left
+2026-12-21 13:49:19Z INFO    CHANGE https://parkantwort.com/mcp  tools=3  {'changed': 2}
+2026-12-21 13:49:19Z INFO    remote progress: 19800/62671 (32%) | ok 10470 | failed 9330 | 32.2/s | ~22m10s left
+2026-12-21 13:49:19Z INFO    CHANGE https://partnro.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:20Z INFO    CHANGE https://www.patelci.com/mcp  tools=8  {'new': 8}
+2026-12-21 13:49:20Z INFO    CHANGE https://patientvo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:21Z INFO    CHANGE https://paywallcompass.com/mcp  tools=10  {'new': 10}
+2026-12-21 13:49:22Z INFO    remote progress: 19900/62671 (32%) | ok 10540 | failed 9360 | 32.2/s | ~22m06s left
+2026-12-21 13:49:24Z INFO    CHANGE https://perdiemo.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:24Z INFO    CHANGE https://perdiemdesk.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:24Z INFO    remote progress: 20000/62671 (32%) | ok 10617 | failed 9383 | 32.3/s | ~22m02s left
+2026-12-21 13:49:25Z INFO    CHANGE https://realty.peycheff.com/mcp  tools=7  {'new': 3}
+2026-12-21 13:49:26Z INFO    CHANGE https://piggyliners.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:49:27Z INFO    CHANGE https://pickpathly.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:27Z INFO    CHANGE https://www.piotrr.com/mcp  tools=11  {'changed': 4}
+2026-12-21 13:49:27Z INFO    remote progress: 20100/62671 (32%) | ok 10670 | failed 9430 | 32.3/s | ~21m59s left
+2026-12-21 13:49:31Z INFO    remote progress: 20200/62671 (32%) | ok 10720 | failed 9480 | 32.3/s | ~21m56s left
+2026-12-21 13:49:32Z INFO    CHANGE https://plandl.com/mcp  tools=10  {'changed': 10}
+2026-12-21 13:49:34Z INFO    remote progress: 20300/62671 (32%) | ok 10769 | failed 9531 | 32.3/s | ~21m53s left
+2026-12-21 13:49:37Z INFO    remote progress: 20400/62671 (33%) | ok 10813 | failed 9587 | 32.3/s | ~21m50s left
+2026-12-21 13:49:37Z INFO    CHANGE https://preconwire.com/api/mcp  tools=8  {'changed': 1}
+2026-12-21 13:49:37Z INFO    CHANGE https://ppmly.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:39Z INFO    CHANGE https://print3dcostcalc.com/mcp  tools=2  {'new': 2}
+2026-12-21 13:49:40Z INFO    remote progress: 20500/62671 (33%) | ok 10881 | failed 9619 | 32.3/s | ~21m47s left
+2026-12-21 13:49:41Z INFO    CHANGE https://prismagenda.com/mcp  tools=5  {'new': 5}
+2026-12-21 13:49:41Z INFO    CHANGE https://probeledger.com/mcp  tools=7  {'new': 7}
+2026-12-21 13:49:43Z INFO    remote progress: 20600/62671 (33%) | ok 10944 | failed 9656 | 32.3/s | ~21m43s left
+2026-12-21 13:49:46Z INFO    remote progress: 20700/62671 (33%) | ok 10993 | failed 9707 | 32.3/s | ~21m41s left
+2026-12-21 13:49:49Z INFO    CHANGE https://app.puntoseguro.com/mcp  tools=7  {'changed': 4}
+2026-12-21 13:49:49Z INFO    remote progress: 20800/62671 (33%) | ok 11061 | failed 9739 | 32.3/s | ~21m37s left
+2026-12-21 13:49:50Z INFO    CHANGE https://mcp.qisfund.com  tools=5  {'new': 5}
+2026-12-21 13:49:50Z INFO    CHANGE https://qedsquare.com/mcp  tools=26  {'new': 3}
+2026-12-21 13:49:50Z INFO    CHANGE https://qonav.com/mcp  tools=384  {'changed': 2}
+2026-12-21 13:49:51Z INFO    CHANGE https://mcp.querycop.com/mcp  tools=10  {'new': 1}
+2026-12-21 13:49:52Z INFO    CHANGE https://guard.querycop.com/mcp  tools=8  {'new': 8}
+2026-12-21 13:49:52Z INFO    remote progress: 20900/62671 (33%) | ok 11109 | failed 9791 | 32.3/s | ~21m34s left
+2026-12-21 13:49:54Z INFO    CHANGE https://radarbg.com/mcp/x402-compliance  tools=25  {'changed': 1}
+2026-12-21 13:49:55Z INFO    CHANGE https://radarbg.com/mcp/x402-media  tools=25  {'changed': 1}
+2026-12-21 13:49:55Z INFO    CHANGE https://radarbg.com/mcp  tools=1106  {'changed': 15}
+2026-12-21 13:49:55Z INFO    remote progress: 21000/62671 (34%) | ok 11165 | failed 9835 | 32.3/s | ~21m31s left
+2026-12-21 13:49:56Z INFO    CHANGE https://radarbg.com/mcp/x402  tools=1106  {'changed': 15}
+2026-12-21 13:49:57Z INFO    CHANGE https://readqurantoday.com/mcp  tools=10  {'changed': 1}
+2026-12-21 13:49:58Z INFO    CHANGE https://realrobotowners.com/mcp  tools=4  {'changed': 2}
+2026-12-21 13:49:59Z INFO    remote progress: 21100/62671 (34%) | ok 11224 | failed 9876 | 32.3/s | ~21m28s left
+2026-12-21 13:50:02Z INFO    remote progress: 21200/62671 (34%) | ok 11271 | failed 9929 | 32.2/s | ~21m25s left
+2026-12-21 13:50:04Z INFO    CHANGE https://renterrules.com/mcp  tools=3  {'changed': 3}
+2026-12-21 13:50:04Z INFO    CHANGE https://api.rendermate.com/mcp  tools=159  {'new': 1}
+2026-12-21 13:50:05Z INFO    remote progress: 21300/62671 (34%) | ok 11325 | failed 9975 | 32.2/s | ~21m22s left
+2026-12-21 13:50:08Z INFO    remote progress: 21400/62671 (34%) | ok 11366 | failed 10034 | 32.2/s | ~21m20s left
+2026-12-21 13:50:08Z INFO    CHANGE https://pvault.rexceltech.com/mcp  tools=9  {'changed': 1}
+2026-12-21 13:50:09Z INFO    CHANGE https://rfpzen.com/api/mcp/public  tools=4  {'new': 4}
+2026-12-21 13:50:09Z INFO    CHANGE https://mcp.richteg.com/mcp  tools=22  {'changed': 2}
+2026-12-21 13:50:09Z INFO    CHANGE https://mcp.richteg.com/mcp/transit  tools=3  {'changed': 2}
+2026-12-21 13:50:10Z INFO    CHANGE https://ricorsolampo.com/mcp  tools=2  {'changed': 1}
+2026-12-21 13:50:10Z INFO    CHANGE https://richteg.com/mcp  tools=22  {'changed': 2}
+2026-12-21 13:50:11Z INFO    remote progress: 21500/62671 (34%) | ok 11426 | failed 10074 | 32.2/s | ~21m17s left
+2026-12-21 13:50:12Z INFO    CHANGE https://richteg.com/mcp/transit  tools=3  {'changed': 2}
+2026-12-21 13:50:15Z INFO    remote progress: 21600/62671 (34%) | ok 11471 | failed 10129 | 32.2/s | ~21m14s left
+2026-12-21 13:50:15Z INFO    CHANGE https://preflight.run402.app/_run402/mcp  tools=6  {'changed': 1}
+2026-12-21 13:50:17Z INFO    CHANGE https://mcp.runningcompass.com/mcp  tools=3  {'changed': 3}
+2026-12-21 13:50:17Z INFO    remote progress: 21700/62671 (35%) | ok 11519 | failed 10181 | 32.2/s | ~21m10s left
+2026-12-21 13:50:20Z INFO    remote progress: 21800/62671 (35%) | ok 11594 | failed 10206 | 32.3/s | ~21m07s left
+2026-12-21 13:50:22Z INFO    CHANGE https://schalterlos.com/mcp  tools=2  {'changed': 1}
+2026-12-21 13:50:23Z INFO    remote progress: 21900/62671 (35%) | ok 11641 | failed 10259 | 32.3/s | ~21m03s left
+2026-12-21 13:50:27Z INFO    remote progress: 22000/62671 (35%) | ok 11694 | failed 10306 | 32.2/s | ~21m01s left
+2026-12-21 13:50:27Z INFO    CHANGE https://seatswoon.com/mcp  tools=2  {'changed': 1}
+2026-12-21 13:50:30Z INFO    remote progress: 22100/62671 (35%) | ok 11740 | failed 10360 | 32.2/s | ~20m59s left
+2026-12-21 13:50:34Z INFO    remote progress: 22200/62671 (35%) | ok 11749 | failed 10451 | 32.2/s | ~20m56s left
+2026-12-21 13:50:37Z INFO    remote progress: 22300/62671 (36%) | ok 11771 | failed 10529 | 32.2/s | ~20m53s left
+2026-12-21 13:50:37Z INFO    CHANGE https://mcp.senvow.com/events  tools=20  {'changed': 2}
+2026-12-21 13:50:37Z INFO    CHANGE https://mcp.senvow.com/venues  tools=38  {'changed': 1}
+2026-12-21 13:50:40Z INFO    remote progress: 22400/62671 (36%) | ok 11814 | failed 10586 | 32.2/s | ~20m50s left
+2026-12-21 13:50:42Z INFO    CHANGE https://api.sextanta.com/mcp  tools=5  {'changed': 2}
+2026-12-21 13:50:43Z INFO    remote progress: 22500/62671 (36%) | ok 11866 | failed 10634 | 32.2/s | ~20m47s left
+2026-12-21 13:50:46Z INFO    remote progress: 22600/62671 (36%) | ok 11927 | failed 10673 | 32.2/s | ~20m44s left
+2026-12-21 13:50:47Z INFO    CHANGE https://www.silverimagelondon.com/mcp  tools=3  {'changed': 3}
+2026-12-21 13:50:48Z INFO    CHANGE https://simsoda.com/mcp  tools=10  {'changed': 1}
+2026-12-21 13:50:50Z INFO    remote progress: 22700/62671 (36%) | ok 11988 | failed 10712 | 32.2/s | ~20m41s left
+2026-12-21 13:50:52Z INFO    remote progress: 22800/62671 (36%) | ok 12038 | failed 10762 | 32.2/s | ~20m37s left
+2026-12-21 13:50:52Z INFO    CHANGE https://smallgrantsweekly.com/mcp  tools=3  {'changed': 1}
+2026-12-21 13:50:56Z INFO    remote progress: 22900/62671 (37%) | ok 12087 | failed 10813 | 32.2/s | ~20m35s left
+2026-12-21 13:50:59Z INFO    remote progress: 23000/62671 (37%) | ok 12131 | failed 10869 | 32.2/s | ~20m32s left
+2026-12-21 13:51:02Z INFO    remote progress: 23100/62671 (37%) | ok 12185 | failed 10915 | 32.2/s | ~20m29s left
+2026-12-21 13:51:06Z INFO    remote progress: 23200/62671 (37%) | ok 12237 | failed 10963 | 32.2/s | ~20m27s left
+2026-12-21 13:51:08Z INFO    CHANGE https://statesideapostille.com/mcp  tools=3  {'changed': 2}
+2026-12-21 13:51:09Z INFO    remote progress: 23300/62671 (37%) | ok 12290 | failed 11010 | 32.2/s | ~20m23s left
+2026-12-21 13:51:09Z INFO    CHANGE https://stillprice.com/api/mcp  tools=3  {'new': 3}
+2026-12-21 13:51:12Z INFO    remote progress: 23400/62671 (37%) | ok 12343 | failed 11057 | 32.2/s | ~20m21s left
+2026-12-21 13:51:12Z INFO    CHANGE https://api.stopfakeclicks.com/mcp  tools=4  {'changed': 4}
+2026-12-21 13:51:15Z INFO    CHANGE https://successioneinordine.com/mcp  tools=4  {'changed': 3}
+2026-12-21 13:51:15Z INFO    remote progress: 23500/62671 (37%) | ok 12403 | failed 11097 | 32.2/s | ~20m18s left
+2026-12-21 13:51:19Z INFO    remote progress: 23600/62671 (38%) | ok 12460 | failed 11140 | 32.1/s | ~20m15s left
+2026-12-21 13:51:20Z INFO    CHANGE https://www.symbio3d.com/mcp  tools=5  {'new': 5}
+2026-12-21 13:51:22Z INFO    remote progress: 23700/62671 (38%) | ok 12524 | failed 11176 | 32.1/s | ~20m12s left
+2026-12-21 13:51:25Z INFO    remote progress: 23800/62671 (38%) | ok 12559 | failed 11241 | 32.1/s | ~20m09s left
+2026-12-21 13:51:26Z INFO    CHANGE https://tcoaudit.com/api/mcp  tools=2  {'changed': 1}
+2026-12-21 13:51:29Z INFO    remote progress: 23900/62671 (38%) | ok 12609 | failed 11291 | 32.1/s | ~20m07s left
+2026-12-21 13:51:31Z INFO    remote progress: 24000/62671 (38%) | ok 12669 | failed 11331 | 32.1/s | ~20m03s left
+2026-12-21 13:51:34Z INFO    remote progress: 24100/62671 (38%) | ok 12744 | failed 11356 | 32.2/s | ~19m59s left
+2026-12-21 13:51:36Z INFO    CHANGE https://mcp.thebuilderssupply.com/mcp  tools=10  {'new': 2, 'changed': 5}
+2026-12-21 13:51:37Z INFO    remote progress: 24200/62671 (39%) | ok 12824 | failed 11376 | 32.2/s | ~19m55s left
+2026-12-21 13:51:37Z INFO    CHANGE https://mcp.thecrowdspace.com/mcp  tools=5  {'changed': 2}
+2026-12-21 13:51:37Z INFO    CHANGE https://api.theflatratemovers.com/mcp  tools=7  {'changed': 1}
+2026-12-21 13:51:38Z INFO    CHANGE https://thejohnsislander.com/mcp  tools=12  {'changed': 2}
+2026-12-21 13:51:39Z INFO    remote progress: 24300/62671 (39%) | ok 12885 | failed 11415 | 32.2/s | ~19m52s left
+2026-12-21 13:51:41Z INFO    CHANGE https://theresanaiforthat.com/mcp-server  tools=40  {'new': 2}
+2026-12-21 13:51:42Z INFO    remote progress: 24400/62671 (39%) | ok 12973 | failed 11427 | 32.2/s | ~19m48s left
+2026-12-21 13:51:45Z INFO    CHANGE https://throwratiolab.com/mcp  tools=2  {'new': 2}
+2026-12-21 13:51:45Z INFO    remote progress: 24500/62671 (39%) | ok 13033 | failed 11467 | 32.2/s | ~19m45s left
+2026-12-21 13:51:49Z INFO    remote progress: 24600/62671 (39%) | ok 13068 | failed 11532 | 32.2/s | ~19m42s left
+2026-12-21 13:51:49Z INFO    CHANGE https://www.tiprips.com/api/mcp/calculators  tools=6  {'new': 6}
+2026-12-21 13:51:52Z INFO    remote progress: 24700/62671 (39%) | ok 13119 | failed 11581 | 32.2/s | ~19m39s left
+2026-12-21 13:51:52Z INFO    CHANGE https://www.toolsinstead.com/mcp  tools=7  {'new': 1}
+2026-12-21 13:51:55Z INFO    remote progress: 24800/62671 (40%) | ok 13176 | failed 11624 | 32.2/s | ~19m36s left
+2026-12-21 13:51:55Z INFO    CHANGE https://trainwage.com/mcp  tools=3  {'changed': 2}
+2026-12-21 13:51:58Z INFO    remote progress: 24900/62671 (40%) | ok 13226 | failed 11674 | 32.2/s | ~19m33s left
+2026-12-21 13:52:01Z INFO    remote progress: 25000/62671 (40%) | ok 13266 | failed 11734 | 32.2/s | ~19m29s left
+2026-12-21 13:52:01Z INFO    CHANGE https://tryagentbounty.com/mcp  tools=12  {'new': 2, 'changed': 5}
+2026-12-21 13:52:01Z INFO    CHANGE https://truthsignal.com/mcp  tools=4  {'changed': 1}
+2026-12-21 13:52:02Z INFO    CHANGE https://mythos.99.81.245.60.nip.io:3043/mcp  tools=64  {'new': 2}
+2026-12-21 13:52:04Z INFO    CHANGE https://tryplugmann.com/connect  tools=1  {'new': 1}
+2026-12-21 13:52:05Z INFO    remote progress: 25100/62671 (40%) | ok 13312 | failed 11788 | 32.2/s | ~19m27s left
+2026-12-21 13:52:05Z INFO    CHANGE https://tsods.com/mcp  tools=5  {'new': 5}
+2026-12-21 13:52:07Z INFO    CHANGE https://uipolish.com/mcp  tools=3  {'changed': 2}
+2026-12-21 13:52:08Z INFO    remote progress: 25200/62671 (40%) | ok 13364 | failed 11836 | 32.2/s | ~19m24s left
+2026-12-21 13:52:10Z INFO    CHANGE https://www.unifiedchambers.com/mcp  tools=19  {'changed': 3}
+2026-12-21 13:52:11Z INFO    remote progress: 25300/62671 (40%) | ok 13413 | failed 11887 | 32.2/s | ~19m22s left
+2026-12-21 13:52:13Z INFO    CHANGE https://useformato.com/mcp  tools=7  {'changed': 2, 'removed': 7}
+2026-12-21 13:52:14Z INFO    remote progress: 25400/62671 (41%) | ok 13453 | failed 11947 | 32.2/s | ~19m19s left
+2026-12-21 13:52:18Z INFO    remote progress: 25500/62671 (41%) | ok 13509 | failed 11991 | 32.1/s | ~19m16s left
+2026-12-21 13:52:21Z INFO    remote progress: 25600/62671 (41%) | ok 13569 | failed 12031 | 32.2/s | ~19m12s left
+2026-12-21 13:52:22Z INFO    CHANGE https://mcp.vertodigital.com/mcp  tools=3  {'changed': 2}
+2026-12-21 13:52:24Z INFO    remote progress: 25700/62671 (41%) | ok 13621 | failed 12079 | 32.1/s | ~19m10s left
+2026-12-21 13:52:27Z INFO    remote progress: 25800/62671 (41%) | ok 13681 | failed 12119 | 32.2/s | ~19m06s left
+2026-12-21 13:52:30Z INFO    remote progress: 25900/62671 (41%) | ok 13734 | failed 12166 | 32.1/s | ~19m03s left
+2026-12-21 13:52:31Z INFO    CHANGE https://wattloadcalc.com/mcp  tools=2  {'new': 2}
+2026-12-21 13:52:32Z INFO    CHANGE https://wattletranslations.com/mcp  tools=4  {'changed': 2}
+2026-12-21 13:52:33Z INFO    remote progress: 26000/62671 (41%) | ok 13793 | failed 12207 | 32.2/s | ~19m00s left
+2026-12-21 13:52:37Z INFO    remote progress: 26100/62671 (42%) | ok 13854 | failed 12246 | 32.1/s | ~18m58s left
+2026-12-21 13:52:37Z INFO    CHANGE https://mcp.whatjobs.com/mcp  tools=8  {'changed': 8}
+2026-12-21 13:52:40Z INFO    remote progress: 26200/62671 (42%) | ok 13910 | failed 12290 | 32.1/s | ~18m55s left
+2026-12-21 13:52:43Z INFO    remote progress: 26300/62671 (42%) | ok 13969 | failed 12331 | 32.1/s | ~18m52s left
+2026-12-21 13:52:45Z INFO    CHANGE https://x402router.com/mcp/defi-shield  tools=11  {'changed': 1}
+2026-12-21 13:52:45Z INFO    CHANGE https://x402router.com/mcp  tools=39  {'new': 3, 'changed': 1}
+2026-12-21 13:52:45Z INFO    CHANGE https://x402router.com/mcp/quant-alpha  tools=15  {'changed': 1}
+2026-12-21 13:52:45Z INFO    CHANGE https://x402router.com/mcp/eu-opendata  tools=9  {'changed': 1}
+2026-12-21 13:52:45Z INFO    CHANGE https://x402router.com/mcp/agent-ops  tools=12  {'new': 2, 'changed': 1}
+2026-12-21 13:52:45Z INFO    CHANGE https://x402router.com/mcp/web-intel  tools=10  {'new': 3, 'changed': 1}
+2026-12-21 13:52:45Z INFO    CHANGE https://api.x402toolshop.com/mcp  tools=12  {'changed': 1}
+2026-12-21 13:52:46Z INFO    remote progress: 26400/62671 (42%) | ok 14034 | failed 12366 | 32.1/s | ~18m49s left
+2026-12-21 13:52:50Z INFO    remote progress: 26500/62671 (42%) | ok 14101 | failed 12399 | 32.1/s | ~18m46s left
+2026-12-21 13:52:50Z INFO    CHANGE https://yourordo.com/mcp  tools=2  {'new': 1, 'changed': 1}
+2026-12-21 13:52:52Z INFO    CHANGE https://zenithclearing.com/api/mcp  tools=8  {'changed': 1}
+2026-12-21 13:52:53Z INFO    CHANGE https://zenlohealth.com/api/mcp/signed-in  tools=5  {'changed': 1}
+2026-12-21 13:52:53Z INFO    remote progress: 26600/62671 (42%) | ok 14149 | failed 12451 | 32.1/s | ~18m43s left
+2026-12-21 13:52:59Z INFO    remote progress: 26700/62671 (43%) | ok 14204 | failed 12496 | 32.0/s | ~18m44s left
+2026-12-21 13:53:05Z INFO    CHANGE https://mcp.aivideo.day/mcp  tools=4  {'changed': 1}
+2026-12-21 13:53:05Z INFO    CHANGE https://rychlahypo.cz/mcp  tools=13  {'changed': 3}
+2026-12-21 13:53:06Z INFO    remote progress: 26800/62671 (43%) | ok 14276 | failed 12524 | 31.9/s | ~18m46s left
+2026-12-21 13:53:07Z INFO    CHANGE https://www.ahoi-schiff.de/mcp  tools=7  {'new': 7}
+2026-12-21 13:53:07Z INFO    CHANGE https://api.arboraneum.de/mcp  tools=8  {'changed': 5}
+2026-12-21 13:53:08Z INFO    CHANGE https://asia-sky.de/mcp.php  tools=3  {'changed': 2}
+2026-12-21 13:53:10Z INFO    CHANGE https://www.deutschland.de/mcp  tools=3  {'new': 3}
+2026-12-21 13:53:11Z INFO    remote progress: 26900/62671 (43%) | ok 14348 | failed 12552 | 31.8/s | ~18m45s left
+2026-12-21 13:53:14Z INFO    CHANGE https://mcp.jobroulette.de/mcp  tools=19  {'changed': 3}
+2026-12-21 13:53:15Z INFO    CHANGE https://www.izlx.de/mcp  tools=5  {'changed': 2}
+2026-12-21 13:53:16Z INFO    remote progress: 27000/62671 (43%) | ok 14414 | failed 12586 | 31.7/s | ~18m44s left
+2026-12-21 13:53:21Z INFO    remote progress: 27100/62671 (43%) | ok 14485 | failed 12615 | 31.6/s | ~18m44s left
+2026-12-21 13:53:22Z INFO    CHANGE https://static.96.152.233.167.clients.your-server.de/mcp  tools=9  {'new': 9}
+2026-12-21 13:53:24Z INFO    remote progress: 27200/62671 (43%) | ok 14538 | failed 12662 | 31.6/s | ~18m41s left
+2026-12-21 13:53:24Z INFO    CHANGE https://api.accountingkit.dev/mcp  tools=13  {'changed': 3}
+2026-12-21 13:53:28Z INFO    remote progress: 27300/62671 (44%) | ok 14609 | failed 12691 | 31.6/s | ~18m38s left
+2026-12-21 13:53:29Z INFO    CHANGE https://boardagent.dev/mcp  tools=39  {'new': 1, 'changed': 4}
+2026-12-21 13:53:31Z INFO    remote progress: 27400/62671 (44%) | ok 14660 | failed 12740 | 31.6/s | ~18m35s left
+2026-12-21 13:53:35Z INFO    remote progress: 27500/62671 (44%) | ok 14684 | failed 12816 | 31.6/s | ~18m32s left
+2026-12-21 13:53:38Z INFO    remote progress: 27600/62671 (44%) | ok 14685 | failed 12915 | 31.6/s | ~18m30s left
+2026-12-21 13:53:41Z INFO    remote progress: 27700/62671 (44%) | ok 14685 | failed 13015 | 31.6/s | ~18m26s left
+2026-12-21 13:53:44Z INFO    remote progress: 27800/62671 (44%) | ok 14685 | failed 13115 | 31.6/s | ~18m23s left
+2026-12-21 13:53:47Z INFO    remote progress: 27900/62671 (45%) | ok 14687 | failed 13213 | 31.6/s | ~18m19s left
+2026-12-21 13:53:50Z INFO    remote progress: 28000/62671 (45%) | ok 14724 | failed 13276 | 31.6/s | ~18m16s left
+2026-12-21 13:53:53Z INFO    remote progress: 28100/62671 (45%) | ok 14779 | failed 13321 | 31.6/s | ~18m13s left
+2026-12-21 13:53:56Z INFO    remote progress: 28200/62671 (45%) | ok 14843 | failed 13357 | 31.6/s | ~18m09s left
+2026-12-21 13:53:57Z INFO    CHANGE https://brewmath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:57Z INFO    CHANGE https://caterquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:57Z INFO    CHANGE https://bakerymath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://daycaremath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://cleanquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://dentalroi.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://fleetcut.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://discountmath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://floorquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://foodtruckmath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    CHANGE https://hvacquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:58Z INFO    remote progress: 28300/62671 (45%) | ok 14915 | failed 13385 | 31.7/s | ~18m05s left
+2026-12-21 13:53:58Z INFO    CHANGE https://lawnquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://movequote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://menumath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://packcut.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://paintquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://photoquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://printquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://petmath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://poolquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://retainerleak.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://roofquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://roastmath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://salonmath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://spamath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:53:59Z INFO    CHANGE https://shoprate.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:54:00Z INFO    CHANGE https://studiomath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:54:00Z INFO    CHANGE https://suite.mayleaf.dev/api/mcp  tools=2  {'changed': 2}
+2026-12-21 13:54:00Z INFO    CHANGE https://tutormath.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:54:00Z INFO    CHANGE https://vetroi.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:54:00Z INFO    CHANGE https://videoquote.mayleaf.dev/api/mcp  tools=2  {'new': 2}
+2026-12-21 13:54:01Z INFO    remote progress: 28400/62671 (45%) | ok 14995 | failed 13405 | 31.7/s | ~18m02s left
+2026-12-21 13:54:05Z INFO    remote progress: 28500/62671 (45%) | ok 15056 | failed 13444 | 31.6/s | ~18m00s left
+2026-12-21 13:54:06Z INFO    CHANGE https://project100-7vk.pages.dev/api/v1/mcp  tools=55  {'new': 28, 'changed': 27, 'removed': 19}
+2026-12-21 13:54:07Z INFO    CHANGE https://smithtalks.pages.dev/api/v1/mcp  tools=93  {'new': 93, 'removed': 32}
+2026-12-21 13:54:08Z INFO    remote progress: 28600/62671 (46%) | ok 15123 | failed 13477 | 31.6/s | ~17m56s left
+2026-12-21 13:54:10Z INFO    CHANGE https://redly.dev/mcp/docs  tools=3  {'changed': 2}
+2026-12-21 13:54:12Z INFO    remote progress: 28700/62671 (46%) | ok 15175 | failed 13525 | 31.6/s | ~17m53s left
+2026-12-21 13:54:15Z INFO    remote progress: 28800/62671 (46%) | ok 15230 | failed 13570 | 31.6/s | ~17m50s left
+2026-12-21 13:54:18Z INFO    remote progress: 28900/62671 (46%) | ok 15293 | failed 13607 | 31.6/s | ~17m47s left
+2026-12-21 13:54:21Z INFO    remote progress: 29000/62671 (46%) | ok 15354 | failed 13646 | 31.6/s | ~17m44s left
+2026-12-21 13:54:24Z INFO    remote progress: 29100/62671 (46%) | ok 15444 | failed 13656 | 31.7/s | ~17m40s left
+2026-12-21 13:54:27Z INFO    remote progress: 29200/62671 (47%) | ok 15526 | failed 13674 | 31.7/s | ~17m37s left
+2026-12-21 13:54:29Z INFO    remote progress: 29300/62671 (47%) | ok 15605 | failed 13695 | 31.7/s | ~17m33s left
+2026-12-21 13:54:33Z INFO    remote progress: 29400/62671 (47%) | ok 15687 | failed 13713 | 31.7/s | ~17m30s left
+2026-12-21 13:54:33Z INFO    CHANGE https://x402-yield-api.sntaevvee.workers.dev/mcp  tools=5  {'new': 1, 'changed': 4}
+2026-12-21 13:54:37Z INFO    remote progress: 29500/62671 (47%) | ok 15766 | failed 13734 | 31.6/s | ~17m29s left
+2026-12-21 13:54:40Z INFO    CHANGE https://api.nohumans.directory/mcp  tools=4  {'changed': 1}
+2026-12-21 13:54:41Z INFO    CHANGE https://www.afbudsrejser.dk/mcp  tools=2  {'changed': 1}
+2026-12-21 13:54:48Z INFO    remote progress: 29600/62671 (47%) | ok 15818 | failed 13782 | 31.4/s | ~17m34s left
+2026-12-21 13:54:52Z INFO    remote progress: 29700/62671 (47%) | ok 15875 | failed 13825 | 31.3/s | ~17m32s left
+2026-12-21 13:54:54Z INFO    CHANGE https://mcp.unacasa.es/mcp  tools=14  {'changed': 1}
+2026-12-21 13:54:57Z INFO    CHANGE https://research.epigenics.eu/mcp  tools=3  {'new': 3}
+2026-12-21 13:54:57Z INFO    remote progress: 29800/62671 (48%) | ok 15933 | failed 13867 | 31.3/s | ~17m30s left
+2026-12-21 13:55:02Z INFO    CHANGE https://navokal.eu/mcp  tools=6  {'changed': 6}
+2026-12-21 13:55:02Z INFO    remote progress: 29900/62671 (48%) | ok 16000 | failed 13900 | 31.2/s | ~17m29s left
+2026-12-21 13:55:06Z INFO    CHANGE https://mcp.paymentslaw.eu/mcp/v2  tools=18  {'changed': 1}
+2026-12-21 13:55:07Z INFO    CHANGE https://skiplanner.eu/mcp  tools=8  {'changed': 8}
+2026-12-21 13:55:08Z INFO    remote progress: 30000/62671 (48%) | ok 16057 | failed 13943 | 31.2/s | ~17m28s left
+2026-12-21 13:55:09Z INFO    CHANGE https://www.akkilahdot.fi/mcp  tools=2  {'changed': 1}
+2026-12-21 13:55:11Z INFO    CHANGE https://marx.finance/mcp  tools=16  {'new': 2, 'changed': 14, 'removed': 8}
+2026-12-21 13:55:12Z INFO    remote progress: 30100/62671 (48%) | ok 16121 | failed 13979 | 31.1/s | ~17m26s left
+2026-12-21 13:55:15Z INFO    CHANGE https://bullionradar.fr/api/mcp  tools=6  {'changed': 3}
+2026-12-21 13:55:17Z INFO    remote progress: 30200/62671 (48%) | ok 16201 | failed 13999 | 31.1/s | ~17m25s left
+2026-12-21 13:55:19Z INFO    CHANGE https://ip73.fr/mcp  tools=6  {'changed': 2}
+2026-12-21 13:55:22Z INFO    remote progress: 30300/62671 (48%) | ok 16268 | failed 14032 | 31.0/s | ~17m24s left
+2026-12-21 13:55:27Z INFO    remote progress: 30400/62671 (49%) | ok 16338 | failed 14062 | 30.9/s | ~17m23s left
+2026-12-21 13:55:30Z INFO    remote progress: 30500/62671 (49%) | ok 16412 | failed 14088 | 30.9/s | ~17m19s left
+2026-12-21 13:55:32Z INFO    CHANGE https://mcp.bud.garden/mcp  tools=10  {'new': 2}
+2026-12-21 13:55:33Z INFO    CHANGE https://handler.gg/mcp  tools=4  {'changed': 3}
+2026-12-21 13:55:33Z INFO    remote progress: 30600/62671 (49%) | ok 16476 | failed 14124 | 31.0/s | ~17m15s left
+2026-12-21 13:55:38Z INFO    remote progress: 30700/62671 (49%) | ok 16555 | failed 14145 | 30.9/s | ~17m14s left
+2026-12-21 13:55:41Z INFO    remote progress: 30800/62671 (49%) | ok 16631 | failed 14169 | 30.9/s | ~17m10s left
+2026-12-21 13:55:46Z INFO    remote progress: 30900/62671 (49%) | ok 16700 | failed 14200 | 30.9/s | ~17m09s left
+2026-12-21 13:55:50Z INFO    remote progress: 31000/62671 (49%) | ok 16767 | failed 14233 | 30.8/s | ~17m07s left
+2026-12-21 13:55:53Z INFO    remote progress: 31100/62671 (50%) | ok 16819 | failed 14281 | 30.8/s | ~17m03s left
+2026-12-21 13:55:56Z INFO    remote progress: 31200/62671 (50%) | ok 16870 | failed 14330 | 30.8/s | ~17m00s left
+2026-12-21 13:55:58Z INFO    CHANGE https://agenticindex.io/api/functions/mcp  tools=9  {'changed': 4}
+2026-12-21 13:55:58Z INFO    CHANGE https://mcp.agentbouncer.io/mcp  tools=26  {'changed': 26}
+2026-12-21 13:55:59Z INFO    remote progress: 31300/62671 (50%) | ok 16912 | failed 14388 | 30.8/s | ~16m57s left
+2026-12-21 13:56:03Z INFO    CHANGE https://mcp.backspin.io/mcp  tools=59  {'changed': 13}
+2026-12-21 13:56:04Z INFO    remote progress: 31400/62671 (50%) | ok 16950 | failed 14450 | 30.8/s | ~16m54s left
+2026-12-21 13:56:08Z INFO    remote progress: 31500/62671 (50%) | ok 16990 | failed 14510 | 30.8/s | ~16m52s left
+2026-12-21 13:56:11Z INFO    CHANGE https://crela.io/mcp  tools=16  {'changed': 2}
+2026-12-21 13:56:13Z INFO    remote progress: 31600/62671 (50%) | ok 17025 | failed 14575 | 30.7/s | ~16m50s left
+2026-12-21 13:56:17Z INFO    remote progress: 31700/62671 (51%) | ok 17070 | failed 14630 | 30.7/s | ~16m48s left
+2026-12-21 13:56:19Z INFO    CHANGE https://www.engineeringleaders.io/mcp  tools=6  {'changed': 2}
+2026-12-21 13:56:20Z INFO    remote progress: 31800/62671 (51%) | ok 17111 | failed 14689 | 30.7/s | ~16m45s left
+2026-12-21 13:56:21Z INFO    CHANGE https://mcp.phishunt.io  tools=11  {'changed': 1}
+2026-12-21 13:56:23Z INFO    remote progress: 31900/62671 (51%) | ok 17178 | failed 14722 | 30.7/s | ~16m42s left
+2026-12-21 13:56:25Z INFO    CHANGE https://smoke-lab.ebs-lab.workers.dev/mcp/jujuu  tools=3  {'new': 3}
+2026-12-21 13:56:26Z INFO    remote progress: 32000/62671 (51%) | ok 17237 | failed 14763 | 30.7/s | ~16m38s left
+2026-12-21 13:56:27Z INFO    CHANGE https://abhishek-mcp.realagentic.workers.dev/mcp  tools=4  {'new': 4}
+2026-12-21 13:56:28Z INFO    CHANGE https://glass-house.app/api/mcp  tools=5  {'new': 5}
+2026-12-21 13:56:29Z INFO    remote progress: 32100/62671 (51%) | ok 17293 | failed 14807 | 30.7/s | ~16m35s left
+2026-12-21 13:56:33Z INFO    remote progress: 32200/62671 (51%) | ok 17340 | failed 14860 | 30.7/s | ~16m32s left
+2026-12-21 13:56:33Z INFO    CHANGE https://bnb-data-engine.onrender.com/mcp  tools=12  {'new': 1}
+2026-12-21 13:56:36Z INFO    remote progress: 32300/62671 (52%) | ok 17377 | failed 14923 | 30.7/s | ~16m29s left
+2026-12-21 13:56:37Z INFO    CHANGE https://agents.intertwinehouseplans.com/mcp  tools=6  {'changed': 2}
+2026-12-21 13:56:38Z INFO    CHANGE https://expato.ai/mcp  tools=5  {'new': 5}
+2026-12-21 13:56:39Z INFO    remote progress: 32400/62671 (52%) | ok 17431 | failed 14969 | 30.7/s | ~16m25s left
+2026-12-21 13:56:43Z INFO    remote progress: 32500/62671 (52%) | ok 17476 | failed 15024 | 30.7/s | ~16m22s left
+2026-12-21 13:56:46Z INFO    remote progress: 32600/62671 (52%) | ok 17493 | failed 15107 | 30.7/s | ~16m19s left
+2026-12-21 13:56:49Z INFO    CHANGE https://tokenlens-ai.igor-3d2.workers.dev/mcp  tools=25  {'new': 2}
+2026-12-21 13:56:50Z INFO    remote progress: 32700/62671 (52%) | ok 17543 | failed 15157 | 30.7/s | ~16m16s left
+2026-12-21 13:56:53Z INFO    remote progress: 32800/62671 (52%) | ok 17602 | failed 15198 | 30.7/s | ~16m12s left
+2026-12-21 13:56:56Z INFO    remote progress: 32900/62671 (52%) | ok 17671 | failed 15229 | 30.7/s | ~16m09s left
+2026-12-21 13:56:59Z INFO    remote progress: 33000/62671 (53%) | ok 17718 | failed 15282 | 30.7/s | ~16m06s left
+2026-12-21 13:57:00Z INFO    CHANGE https://sourcelibrary.org/api/mcp  tools=23  {'changed': 1}
+2026-12-21 13:57:00Z INFO    CHANGE https://vau-network-sandbox.spunkyhutch17.chatgpt.site/agent-mcp  tools=5  {'changed': 1}
+2026-12-21 13:57:02Z INFO    remote progress: 33100/62671 (53%) | ok 17786 | failed 15314 | 30.7/s | ~16m03s left
+2026-12-21 13:57:05Z INFO    remote progress: 33200/62671 (53%) | ok 17849 | failed 15351 | 30.7/s | ~15m59s left
+2026-12-21 13:57:08Z INFO    remote progress: 33300/62671 (53%) | ok 17925 | failed 15375 | 30.7/s | ~15m55s left
+2026-12-21 13:57:11Z INFO    CHANGE https://analyzer.finance/api/v1/agent-sales/mcp  tools=19  {'new': 2, 'changed': 5}
+2026-12-21 13:57:12Z INFO    remote progress: 33400/62671 (53%) | ok 17977 | failed 15423 | 30.7/s | ~15m52s left
+2026-12-21 13:57:15Z INFO    remote progress: 33500/62671 (53%) | ok 18019 | failed 15481 | 30.7/s | ~15m49s left
+2026-12-21 13:57:19Z INFO    remote progress: 33600/62671 (54%) | ok 18024 | failed 15576 | 30.7/s | ~15m47s left
+2026-12-21 13:57:22Z INFO    remote progress: 33700/62671 (54%) | ok 18024 | failed 15676 | 30.7/s | ~15m43s left
+2026-12-21 13:57:24Z INFO    CHANGE https://datosya.criter-ia.es/zbe/mcp  tools=6  {'new': 6}
+2026-12-21 13:57:24Z INFO    CHANGE https://datosya.criter-ia.es/impuestos/mcp  tools=5  {'new': 5}
+2026-12-21 13:57:25Z INFO    remote progress: 33800/62671 (54%) | ok 18063 | failed 15737 | 30.7/s | ~15m40s left
+2026-12-21 13:57:26Z INFO    CHANGE https://r1-repository-mcp-finders.johnetordoff.chatgpt.site/umichlaw/mcp  tools=2  {'new': 2}
+2026-12-21 13:57:26Z INFO    CHANGE https://r1-repository-mcp-finders.johnetordoff.chatgpt.site/umnlaw/mcp  tools=2  {'new': 2}
+2026-12-21 13:57:26Z INFO    CHANGE https://r1-repository-mcp-finders.johnetordoff.chatgpt.site/oulaw/mcp  tools=2  {'new': 2}
+2026-12-21 13:57:28Z INFO    remote progress: 33900/62671 (54%) | ok 18143 | failed 15757 | 30.7/s | ~15m36s left
+2026-12-21 13:57:31Z INFO    remote progress: 34000/62671 (54%) | ok 18204 | failed 15796 | 30.7/s | ~15m33s left
+2026-12-21 13:57:34Z INFO    remote progress: 34100/62671 (54%) | ok 18246 | failed 15854 | 30.7/s | ~15m29s left
+2026-12-21 13:57:37Z INFO    remote progress: 34200/62671 (55%) | ok 18292 | failed 15908 | 30.7/s | ~15m26s left
+2026-12-21 13:57:41Z INFO    remote progress: 34300/62671 (55%) | ok 18339 | failed 15961 | 30.7/s | ~15m23s left
+2026-12-21 13:57:41Z INFO    CHANGE https://anime-intelligence.goodmy0312.workers.dev/mcp  tools=25  {'duplicate_name': 1}
+2026-12-21 13:57:42Z INFO    CHANGE https://scanpay-ob3w.onrender.com/mcp  tools=8  {'changed': 1}
+2026-12-21 13:57:44Z INFO    remote progress: 34400/62671 (55%) | ok 18389 | failed 16011 | 30.7/s | ~15m19s left
+2026-12-21 13:57:47Z INFO    remote progress: 34500/62671 (55%) | ok 18467 | failed 16033 | 30.7/s | ~15m16s left
+2026-12-21 13:57:47Z INFO    CHANGE https://chainfold-index.vercel.app/api/mcp  tools=7  {'changed': 4}
+2026-12-21 13:57:50Z INFO    remote progress: 34600/62671 (55%) | ok 18526 | failed 16074 | 30.7/s | ~15m13s left
+2026-12-21 13:57:51Z INFO    CHANGE https://docs.omnidim.io/mcp  tools=7  {'new': 7}
+2026-12-21 13:57:54Z INFO    remote progress: 34700/62671 (55%) | ok 18572 | failed 16128 | 30.7/s | ~15m10s left
+2026-12-21 13:57:57Z INFO    remote progress: 34800/62671 (56%) | ok 18605 | failed 16195 | 30.7/s | ~15m06s left
+2026-12-21 13:57:59Z INFO    CHANGE https://ridamagrawal.com/library/mcp  tools=4  {'new': 4}
+2026-12-21 13:58:00Z INFO    remote progress: 34900/62671 (56%) | ok 18663 | failed 16237 | 30.7/s | ~15m03s left
+2026-12-21 13:58:03Z INFO    CHANGE https://ainex.redmi605900.workers.dev/mcp  tools=10  {'new': 10}
+2026-12-21 13:58:04Z INFO    remote progress: 35000/62671 (56%) | ok 18720 | failed 16280 | 30.7/s | ~15m00s left
+2026-12-21 13:58:06Z INFO    CHANGE https://toolsstacks.com/mcp  tools=3  {'new': 3}
+2026-12-21 13:58:07Z INFO    remote progress: 35100/62671 (56%) | ok 18766 | failed 16334 | 30.7/s | ~14m57s left
+2026-12-21 13:58:10Z INFO    CHANGE https://api.skdatalabs.com/mcp  tools=43  {'changed': 36, 'readded': 5, 'removed': 2}
+2026-12-21 13:58:11Z INFO    CHANGE https://b2b.skdatalabs.com/mcp/b2b  tools=23  {'new': 23}
+2026-12-21 13:58:11Z INFO    CHANGE https://kyb.skdatalabs.com/mcp/kyb  tools=18  {'new': 18}
+2026-12-21 13:58:11Z INFO    remote progress: 35200/62671 (56%) | ok 18826 | failed 16374 | 30.7/s | ~14m54s left
+2026-12-21 13:58:14Z INFO    remote progress: 35300/62671 (56%) | ok 18873 | failed 16427 | 30.7/s | ~14m51s left
+2026-12-21 13:58:17Z INFO    remote progress: 35400/62671 (56%) | ok 18896 | failed 16504 | 30.7/s | ~14m47s left
+2026-12-21 13:58:21Z INFO    remote progress: 35500/62671 (57%) | ok 18937 | failed 16563 | 30.7/s | ~14m45s left
+2026-12-21 13:58:23Z INFO    CHANGE https://api.prostollm.ru/mcp  tools=4  {'new': 4}
+2026-12-21 13:58:24Z INFO    remote progress: 35600/62671 (57%) | ok 19006 | failed 16594 | 30.7/s | ~14m41s left
+2026-12-21 13:58:28Z INFO    remote progress: 35700/62671 (57%) | ok 19059 | failed 16641 | 30.7/s | ~14m38s left
+2026-12-21 13:58:31Z INFO    remote progress: 35800/62671 (57%) | ok 19108 | failed 16692 | 30.7/s | ~14m35s left
+2026-12-21 13:58:31Z INFO    CHANGE https://api.geobricks.kr/api/v1/mcp  tools=11  {'new': 8}
+2026-12-21 13:58:34Z INFO    remote progress: 35900/62671 (57%) | ok 19156 | failed 16744 | 30.7/s | ~14m32s left
+2026-12-21 13:58:35Z INFO    CHANGE https://mcp.bethelmindanalytics.com/mcp  tools=11  {'new': 11}
+2026-12-21 13:58:36Z INFO    CHANGE https://mcp.dubwarz.live/MCP  tools=72  {'new': 1}
+2026-12-21 13:58:37Z INFO    remote progress: 36000/62671 (57%) | ok 19227 | failed 16773 | 30.7/s | ~14m28s left
+2026-12-21 13:58:37Z INFO    CHANGE https://hwpx-form-filler.mcpize.run  tools=34  {'new': 2, 'changed': 8}
+2026-12-21 13:58:40Z INFO    remote progress: 36100/62671 (58%) | ok 19295 | failed 16805 | 30.7/s | ~14m25s left
+2026-12-21 13:58:40Z INFO    CHANGE https://mcp.deedarc.com/mcp  tools=2  {'new': 2}
+2026-12-21 13:58:42Z INFO    CHANGE https://agent-world-mcp.thatseasier.workers.dev/mcp  tools=16  {'new': 3}
+2026-12-21 13:58:44Z INFO    remote progress: 36200/62671 (58%) | ok 19355 | failed 16845 | 30.7/s | ~14m22s left
+2026-12-21 13:58:44Z INFO    CHANGE https://q-trade.vercel.app/mcp  tools=8  {'changed': 1}
+2026-12-21 13:58:46Z INFO    CHANGE https://mcp.luxembourg-mcp.com/mcp  tools=44  {'changed': 1}
+2026-12-21 13:58:47Z INFO    remote progress: 36300/62671 (58%) | ok 19409 | failed 16891 | 30.7/s | ~14m18s left
+2026-12-21 13:58:50Z INFO    CHANGE https://apex-headless-oracle.apex-micro-oracle.workers.dev/mcp  tools=4  {'changed': 4}
+2026-12-21 13:58:50Z INFO    remote progress: 36400/62671 (58%) | ok 19453 | failed 16947 | 30.7/s | ~14m15s left
+2026-12-21 13:58:53Z INFO    remote progress: 36500/62671 (58%) | ok 19502 | failed 16998 | 30.7/s | ~14m12s left
+2026-12-21 13:58:56Z INFO    remote progress: 36600/62671 (58%) | ok 19545 | failed 17055 | 30.7/s | ~14m09s left
+2026-12-21 13:59:00Z INFO    remote progress: 36700/62671 (59%) | ok 19592 | failed 17108 | 30.7/s | ~14m05s left
+2026-12-21 13:59:04Z INFO    remote progress: 36800/62671 (59%) | ok 19651 | failed 17149 | 30.7/s | ~14m03s left
+2026-12-21 13:59:06Z INFO    CHANGE https://bitview.space/mcp  tools=11  {'changed': 2}
+2026-12-21 13:59:06Z INFO    CHANGE https://mcp.bitview.space  tools=11  {'changed': 2}
+2026-12-21 13:59:07Z INFO    remote progress: 36900/62671 (59%) | ok 19716 | failed 17184 | 30.7/s | ~13m59s left
+2026-12-21 13:59:10Z INFO    remote progress: 37000/62671 (59%) | ok 19775 | failed 17225 | 30.7/s | ~13m56s left
+2026-12-21 13:59:13Z INFO    remote progress: 37100/62671 (59%) | ok 19827 | failed 17273 | 30.7/s | ~13m53s left
+2026-12-21 13:59:15Z INFO    CHANGE https://cafe-galois-pbkbiakc3a-ue.a.run.app/mcp  tools=6  {'changed': 2}
+2026-12-21 13:59:17Z INFO    remote progress: 37200/62671 (59%) | ok 19868 | failed 17332 | 30.7/s | ~13m50s left
+2026-12-21 13:59:17Z INFO    CHANGE https://hangil.site/api/mcp  tools=4  {'changed': 1}
+2026-12-21 13:59:19Z INFO    CHANGE https://www.bearbus.co.kr/mcp.php  tools=5  {'changed': 1}
+2026-12-21 13:59:20Z INFO    remote progress: 37300/62671 (60%) | ok 19927 | failed 17373 | 30.7/s | ~13m46s left
+2026-12-21 13:59:21Z INFO    CHANGE https://claytoncyber.com/mcp  tools=18  {'new': 3, 'changed': 1}
+2026-12-21 13:59:21Z INFO    CHANGE https://api.tollbridge.app/mcp  tools=34  {'changed': 1}
+2026-12-21 13:59:23Z INFO    remote progress: 37400/62671 (60%) | ok 19980 | failed 17420 | 30.7/s | ~13m43s left
+2026-12-21 13:59:26Z INFO    remote progress: 37500/62671 (60%) | ok 20027 | failed 17473 | 30.7/s | ~13m39s left
+2026-12-21 13:59:27Z INFO    CHANGE https://kr-apt-school-mcp.onrender.com/mcp  tools=4  {'new': 4}
+2026-12-21 13:59:30Z INFO    remote progress: 37600/62671 (60%) | ok 20108 | failed 17492 | 30.7/s | ~13m37s left
+2026-12-21 13:59:33Z INFO    remote progress: 37700/62671 (60%) | ok 20192 | failed 17508 | 30.7/s | ~13m33s left
+2026-12-21 13:59:37Z INFO    remote progress: 37800/62671 (60%) | ok 20251 | failed 17549 | 30.7/s | ~13m30s left
+2026-12-21 13:59:38Z INFO    CHANGE https://www.gethandora.com/mcp  tools=34  {'changed': 1}
+2026-12-21 13:59:39Z INFO    remote progress: 37900/62671 (60%) | ok 20321 | failed 17579 | 30.7/s | ~13m26s left
+2026-12-21 13:59:42Z INFO    remote progress: 38000/62671 (61%) | ok 20386 | failed 17614 | 30.7/s | ~13m23s left
+2026-12-21 13:59:45Z INFO    remote progress: 38100/62671 (61%) | ok 20432 | failed 17668 | 30.7/s | ~13m20s left
+2026-12-21 13:59:46Z INFO    CHANGE https://mcp.tripitaka-mcp.com/mcp  tools=14  {'changed': 14}
+2026-12-21 13:59:49Z INFO    remote progress: 38200/62671 (61%) | ok 20516 | failed 17684 | 30.7/s | ~13m16s left
+2026-12-21 13:59:52Z INFO    remote progress: 38300/62671 (61%) | ok 20587 | failed 17713 | 30.7/s | ~13m13s left
+2026-12-21 13:59:52Z INFO    CHANGE https://mcp.deadbrands.co/mcp  tools=579  {'new': 4, 'changed': 1}
+2026-12-21 13:59:54Z INFO    CHANGE https://docuqueue.com/mcp/v1  tools=15  {'new': 2, 'changed': 1}
+2026-12-21 13:59:54Z INFO    CHANGE https://docuqueue.com/mcp/sse  tools=15  {'new': 2, 'changed': 1}
+2026-12-21 13:59:55Z INFO    remote progress: 38400/62671 (61%) | ok 20640 | failed 17760 | 30.7/s | ~13m10s left
+2026-12-21 13:59:56Z INFO    CHANGE https://defensa.watr.mx/mcp  tools=2  {'new': 2}
+2026-12-21 13:59:58Z INFO    remote progress: 38500/62671 (61%) | ok 20704 | failed 17796 | 30.7/s | ~13m07s left
+2026-12-21 14:00:02Z INFO    remote progress: 38600/62671 (62%) | ok 20772 | failed 17828 | 30.7/s | ~13m03s left
+2026-12-21 14:00:05Z INFO    remote progress: 38700/62671 (62%) | ok 20837 | failed 17863 | 30.7/s | ~13m00s left
+2026-12-21 14:00:08Z INFO    CHANGE https://fizland.com/api/mcp  tools=33  {'changed': 1}
+2026-12-21 14:00:08Z INFO    remote progress: 38800/62671 (62%) | ok 20883 | failed 17917 | 30.7/s | ~12m57s left
+2026-12-21 14:00:11Z INFO    remote progress: 38900/62671 (62%) | ok 20944 | failed 17956 | 30.7/s | ~12m54s left
+2026-12-21 14:00:17Z INFO    remote progress: 39000/62671 (62%) | ok 21002 | failed 17998 | 30.6/s | ~12m52s left
+2026-12-21 14:00:24Z INFO    remote progress: 39100/62671 (62%) | ok 21080 | failed 18020 | 30.6/s | ~12m51s left
+2026-12-21 14:00:27Z INFO    remote progress: 39200/62671 (63%) | ok 21139 | failed 18061 | 30.6/s | ~12m48s left
+2026-12-21 14:00:30Z INFO    remote progress: 39300/62671 (63%) | ok 21194 | failed 18106 | 30.6/s | ~12m44s left
+2026-12-21 14:00:34Z INFO    remote progress: 39400/62671 (63%) | ok 21246 | failed 18154 | 30.6/s | ~12m41s left
+2026-12-21 14:00:36Z INFO    CHANGE https://mietchecker.app/mcp  tools=3  {'new': 3}
+2026-12-21 14:00:37Z INFO    remote progress: 39500/62671 (63%) | ok 21296 | failed 18204 | 30.6/s | ~12m38s left
+2026-12-21 14:00:37Z INFO    CHANGE https://hasan.news/mcp  tools=8  {'new': 8}
+2026-12-21 14:00:40Z INFO    remote progress: 39600/62671 (63%) | ok 21373 | failed 18227 | 30.6/s | ~12m34s left
+2026-12-21 14:00:41Z INFO    CHANGE https://hairmatchai.vercel.app/mcp/registry  tools=4  {'new': 4}
+2026-12-21 14:00:45Z INFO    remote progress: 39700/62671 (63%) | ok 21420 | failed 18280 | 30.5/s | ~12m32s left

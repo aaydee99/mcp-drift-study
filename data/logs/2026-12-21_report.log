@@ -6,3 +6,11 @@
 2026-12-21 10:49:33Z INFO    report: duplicate_rows_by_hash   5353
 2026-12-21 10:49:33Z INFO    report: status_changes           1751
 2026-12-21 10:49:33Z INFO    === report finished in 0m00s ===
+2026-12-21 14:00:44Z INFO    === report started (crawler log file: data/logs/2026-12-21_report.log) ===
+2026-12-21 14:00:44Z INFO    report: servers                  386
+2026-12-21 14:00:44Z INFO    report: events                   {'new': 1075, 'changed': 676, 'removed': 144, 'readded': 6}
+2026-12-21 14:00:44Z INFO    report: definition_rows          1757
+2026-12-21 14:00:44Z INFO    report: unique_definitions       1629
+2026-12-21 14:00:44Z INFO    report: duplicate_rows_by_hash   128
+2026-12-21 14:00:44Z INFO    report: status_changes           1734
+2026-12-21 14:00:44Z INFO    === report finished in 0m00s ===
