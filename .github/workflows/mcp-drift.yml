@@ -83,8 +83,9 @@ jobs:
         if: always()
         run: python mcp_drift_crawler.py report
 
+      # Not on cancel: a cancelled crawl must not overwrite the day's good files.
       - name: Save the raw data and state to releases
-        if: always()
+        if: success() || failure()
         run: |
           D=$(date -u +%F)
           files=$(find data -name "*.gz" ! -name state.json.gz)
@@ -136,6 +137,10 @@ jobs:
           TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '[.[].tagName|select(startswith("data-"))]|sort|last')
           echo "using $TAG"; echo "DATA_DATE=${TAG#data-}" >> "$GITHUB_ENV"
           mkdir -p data/tools data/errors data/registry processed
+          # Files committed to restore/ replace the same-named file in that day's release (repair a bad upload).
+          for f in restore/*_"${TAG#data-}".jsonl.gz; do
+            [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber -R "$GITHUB_REPOSITORY" && echo "restored $f"
+          done
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "errors_remote_*" -D data/errors --clobber || true
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "status_changes_*" -D data/registry --clobber || true
           if [ "${{ inputs.mode }}" != "email-test" ]; then
