@@ -99,7 +99,8 @@ def main():
                 "old_sha256": e["prev_sha256"], "new_sha256": e["sha256"], "captured_at": e["captured_at"]}
                for e in events if e["event"] == "changed" and e.get("prev_sha256")]
     removed = [e for e in events if e["event"] == "removed"]
-    jl_append(S / "changes.jsonl.gz", changes)
+    have = {c["id"] for c in jl_read(S / "changes.jsonl.gz")}
+    jl_append(S / "changes.jsonl.gz", [c for c in changes if c["id"] not in have])  # safe to re-run a day
     log(f"{len(changes):,} changed tools and {len(removed):,} removed tools today")
 
     # ---- 3. Llama: changes first, then the tool queue, within the time budget
