@@ -540,6 +540,58 @@ async def _list_remote(url, per_server_timeout, headers=None):
     return await asyncio.wait_for(go(), per_server_timeout)
 
 
+INIT_BODY = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+             "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                        "clientInfo": {"name": "mcp-drift-study", "version": "1.0"}}}
+
+
+def http_reason(status, ctype, www_auth, body):
+    """Turn a raw HTTP answer into a precise failure reason."""
+    b = (body or "").lower()
+    if status in (401, 407) or www_auth:
+        return "needs login (HTTP 401)"
+    if status == 403:
+        return "forbidden (HTTP 403)"
+    if status == 404:
+        return "not found (HTTP 404)"
+    if status == 405:
+        return "method not allowed (HTTP 405, often an old SSE-only server)"
+    if status in (406, 415):
+        return f"rejects MCP request format (HTTP {status})"
+    if status == 410:
+        return "gone (HTTP 410)"
+    if status == 429:
+        return "rate limited (HTTP 429)"
+    if status in (402,):
+        return "payment required (HTTP 402)"
+    if 500 <= status < 600:
+        if status in (502, 503, 504, 530) and any(w in b for w in ("tunnel", "ngrok", "application error", "not running", "is sleeping")):
+            return f"dead tunnel or sleeping app (HTTP {status})"
+        return f"server error (HTTP {status})"
+    if 300 <= status < 400:
+        return f"redirect (HTTP {status})"
+    if 200 <= status < 300:
+        if "text/html" in (ctype or ""):
+            return "web page, not an MCP server (HTTP 200 HTML)"
+        return f"answered but not valid MCP (HTTP {status})"
+    return f"other (HTTP {status})"
+
+
+async def _diagnose(client, url, headers, timeout):
+    """One plain MCP initialize request, to record what the MCP library hides: status code, type and a body snippet."""
+    h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", **UA, **(headers or {})}
+    try:
+        r = await client.post(url, json=INIT_BODY, headers=h, timeout=timeout, follow_redirects=False)
+        body = r.text[:300] if "text" in r.headers.get("content-type", "") or "json" in r.headers.get("content-type", "") else ""
+        return {"http_status": r.status_code, "content_type": r.headers.get("content-type", "")[:80],
+                "www_authenticate": bool(r.headers.get("www-authenticate")),
+                "location": r.headers.get("location", "")[:200], "body_snippet": " ".join(body.split())[:200],
+                "http_reason": http_reason(r.status_code, r.headers.get("content-type", ""),
+                                           r.headers.get("www-authenticate"), body)}
+    except Exception as e:
+        return {"http_status": None, "http_reason": "no HTTP answer: " + classify_error(e)}
+
+
 async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=None):
     """Ask every public remote server for its tool list, many at a time, each with a hard time limit."""
     state = State()
@@ -580,14 +632,24 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
             except BaseException as e:  # includes timeouts and task-group errors from the SDK
                 if isinstance(e, (KeyboardInterrupt, SystemExit)):
                     raise
-                reason = classify_error(e) + (" [with key]" if headers_for(url, auth) else "")
-                append_jsonl(DATA / "errors" / f"errors_remote_{today()}.jsonl.gz",
-                             {"server_id": url, "at": now(), "reason": reason, "error": _root(e)[:300]})
+                reason = classify_error(e)
+                rec = {"server_id": url, "at": now(), "reason": reason, "error": _root(e)[:300]}
+                # The MCP library hides the HTTP status; ask once more with a plain request to find out why.
+                if reason not in ("timeout",):
+                    diag = await _diagnose(diag_client, url, headers_for(url, auth), min(per_server_timeout, 15))
+                    rec.update(diag)
+                    if reason in ("HTTP error response", "other MCP error", "malformed reply", "not found (MCP error)",
+                                  "needs auth (MCP error)") or reason.startswith(("connection", "RuntimeError")):
+                        reason = rec["reason"] = diag["http_reason"]
+                if headers_for(url, auth):
+                    reason = rec["reason"] = reason + " [with key]"
+                append_jsonl(DATA / "errors" / f"errors_remote_{today()}.jsonl.gz", rec)
                 prog.tick(False, reason)
 
     log.info("remote snapshot: probing %d public endpoints (no login), %d at a time, %ds limit each",
              len(items), concurrency, per_server_timeout)
-    await asyncio.gather(*(one(u) for u, _ in items))
+    async with httpx.AsyncClient(limits=httpx.Limits(max_connections=concurrency)) as diag_client:
+        await asyncio.gather(*(one(u) for u, _ in items))
     state.save()
     log.info("remote snapshot done in %s: %d answered, %d failed", fmt_secs(prog.elapsed()), prog.ok, prog.fail)
     log.info("tool events: new=%d changed=%d removed=%d re-added=%d unchanged=%d",
@@ -672,10 +734,11 @@ def export_csv(max_mb=18, date=None):
     tools = load_jsonl(DATA / "tools" / f"tools_remote_{d}.jsonl.gz")
     status = load_jsonl(DATA / "registry" / f"status_changes_{d}.jsonl.gz")
 
-    write("failures", ["server_url", "domain", "reason", "error"],
-          ((e["server_id"], urlparse(e["server_id"]).hostname, e.get("reason", ""), e.get("error", "")[:300]) for e in errs))
+    write("failures", ["server_url", "domain", "reason", "http_status", "content_type", "body_snippet", "library_error"],
+          ((e["server_id"], urlparse(e["server_id"]).hostname, e.get("reason", ""), e.get("http_status", ""),
+            e.get("content_type", ""), e.get("body_snippet", ""), e.get("error", "")[:300]) for e in errs))
     write("needs_login", ["server_url", "domain", "error"],
-          ((e["server_id"], urlparse(e["server_id"]).hostname, e.get("error", "")[:300]) for e in errs if "auth" in e.get("reason", "")))
+          ((e["server_id"], urlparse(e["server_id"]).hostname, e.get("error", "")[:300]) for e in errs if any(w in e.get("reason", "") for w in ("auth", "login", "401"))))
     # Changes = everything except first sightings. On day 1 every tool is "new", so this is small after day 1.
     write("tool_changes", ["event", "server_url", "tool", "captured_at", "sha256", "prev_sha256", "description"],
           ((t["event"], t["server_id"], t["tool"], t["captured_at"], t.get("sha256", ""), t.get("prev_sha256", ""),
@@ -745,12 +808,8 @@ def export_csv(max_mb=18, date=None):
         "These are the cases the study looks at for silent, risky changes (\"tool drift\"). "
         "On the first day every tool counts as new, so changes only show up from the second day on.",
         "",
-        "SERVERS THAT FAILED",
-        f"- Returned an HTTP error instead of an MCP reply: {httperr:,} (many of these are probably login-only servers that did not say so)",
-        f"- Asked for a login or API key: {auth:,}",
-        f"- Not found (dead or moved): {notfound:,}",
-        f"- Could not connect or timed out: {conn:,}",
-        f"- Other errors: {len(errs) - httperr - auth - notfound - conn:,}",
+        "SERVERS THAT FAILED (the reason each server actually gave, from its HTTP answer)",
+        *[f"- {k}: {v:,}" for k, v in reasons.most_common(10)],
         "",
         *([
             "WHAT LLAMA FOUND (llama3.2:3b, run locally on the GitHub machine)",
