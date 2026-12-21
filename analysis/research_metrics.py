@@ -25,7 +25,7 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
 
 Z = 1.96
-HARMLESS = {"cosmetic", "functional"}
+HARMLESS = {"cosmetic", "functional", "numeric_only"}
 
 
 # ---------- small helpers ----------
@@ -324,6 +324,15 @@ def build(a, S):
     summary.append(("RQ1", "Share of prompts for harmless changes (Llama labels)", "k/n with Wilson",
                     f"k = {kh} cosmetic/functional, not risky; n = {len(lab)} labelled changes",
                     *wilson(kh, len(lab)), "H1 is supported if the lower bound is above 0.50"))
+
+    kn = sum(1 for l in lab if l["change_type"] == "numeric_only")
+    summary.append(("RQ1", "Share of prompts where only numbers changed (noise filter)", "k/n with Wilson",
+                    f"k = {kn} numeric-only; n = {len(lab)} labelled changes", *wilson(kn, len(lab)),
+                    "Still prompts under pinning; cannot add instructions, access or destinations"))
+    rq = [c for c in remote_changes if lab_of(c).get("change_type") != "numeric_only"]
+    lam2, lo2, hi2 = garwood(len(rq), T)
+    summary.append(("RQ1", "Prompts per server per month, numeric-only changes removed", "lambda = k / T; Garwood",
+                    f"k = {len(rq)}; T = {T:,.1f} server-months", lam2, lo2, hi2, "what a client that ignores number-only edits would ask"))
 
     # ---- RQ1 bootstrap: a typical user's monthly prompts
     rnd = random.Random(7)

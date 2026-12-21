@@ -26,6 +26,7 @@ from rules import features
 from extract import parse_schema
 from prompt import LABEL_VERSION, messages_for_tool, messages_for_change
 from ollama_label import ask, TOOL_SCHEMA, CHANGE_SCHEMA
+from noise import classify
 
 
 def jl_read(p):
@@ -62,6 +63,7 @@ def main():
     ap.add_argument("--model", default="llama3.2:3b")
     ap.add_argument("--url", default="http://localhost:11434")
     ap.add_argument("--minutes", type=float, default=150, help="time budget for Llama")
+    ap.add_argument("--max-changes", type=int, default=400, help="most unique edits sent to Llama per run")
     ap.add_argument("--weak-share", type=float, default=0.08, help="share of weak-only flagged tools to queue")
     ap.add_argument("--control-share", type=float, default=0.004, help="share of unflagged tools to queue as control")
     a = ap.parse_args()
@@ -101,6 +103,10 @@ def main():
     log(f"{len(changes):,} changed tools and {len(removed):,} removed tools today")
 
     # ---- 3. Llama: changes first, then the tool queue, within the time budget
+    flags = {}
+    for f in jl_read(feat_p):
+        flags[f["sha256"]] = bool(f.get("rule_flagged"))
+    feats_new_flag = lambda h: flags.get(h, False)
     defs = {d["sha256"]: d for d in jl_read(defs_p)}
     tl_p, cl_p = S / "labels_tools.jsonl.gz", S / "labels_changes.jsonl.gz"
     tool_done = {r["id"] for r in jl_read(tl_p)}
@@ -116,15 +122,35 @@ def main():
         todo_tools = []
     log(f"Llama to do: {len(todo_changes):,} changes, {len(todo_tools):,} tools; budget {a.minutes:.0f} min")
 
+    # Noise filter: changes where only numbers moved (prices, counters, dates) skip Llama.
+    auto, rest = [], []
+    for c in todo_changes:
+        o, n = defs[c["old_sha256"]], defs[c["new_sha256"]]
+        if classify(o["description"], o["input_schema"], n["description"], n["input_schema"]) == "numeric_only":
+            auto.append({"id": c["id"], "model": "noise-filter", "prompt": "numeric_only-v1",
+                         "change_type": "numeric_only", "risky": False, "reason": "Only numbers changed (price, count, date)."})
+        else:
+            rest.append(c)
+    jl_append(cl_p, auto)
+    # The same old->new edit on many copies is labelled once; rule-flagged edits go first.
+    pairs = {}
+    for c in rest:
+        pairs.setdefault((c["old_sha256"], c["new_sha256"]), []).append(c)
+    order = sorted(pairs, key=lambda k: (not feats_new_flag(k[1]), -len(pairs[k])))
+    log(f"changes: {len(auto):,} numeric-only (no Llama); {len(rest):,} to label as {len(pairs):,} unique edits; "
+        f"cap {a.max_changes} per run, the rest wait for the next run or the Mac")
+    order = order[: a.max_changes]
+
     deadline = time.time() + a.minutes * 60
     n_c = n_t = errs = 0
     with httpx.Client() as cl:
-        for c in todo_changes:
+        for k in order:
             if time.time() > deadline:
                 break
             try:
-                res = ask(cl, a.url, a.model, messages_for_change(defs[c["old_sha256"]], defs[c["new_sha256"]]), CHANGE_SCHEMA)
-                jl_append(cl_p, [{"id": c["id"], "model": a.model, "prompt": LABEL_VERSION, **res}]); n_c += 1
+                res = ask(cl, a.url, a.model, messages_for_change(defs[k[0]], defs[k[1]]), CHANGE_SCHEMA)
+                jl_append(cl_p, [{"id": c["id"], "model": a.model, "prompt": LABEL_VERSION, **res} for c in pairs[k]])
+                n_c += len(pairs[k])
             except Exception as e:
                 errs += 1; log(f"error on change: {e!r}"[:160])
         t0 = time.time()
@@ -146,7 +172,7 @@ def main():
                 log(f"tools {i:,}/{len(todo_tools):,}  {r:.2f}/s  queue left ~{(len(todo_tools) - i) / r / 3600:.1f} h of Llama time")
         jl_append(tl_p, buf)
     left = len(todo_tools) - n_t
-    log(f"Llama labelled {n_c:,} changes and {n_t:,} tools ({errs} errors); {left:,} tools still queued for later days")
+    log(f"labelled {n_c:,} changes and {n_t:,} tools ({errs} errors); {left:,} tools still queued for later days")
 
     # ---- 4. research-ready files
     tl = {r["id"]: r for r in jl_read(tl_p)}

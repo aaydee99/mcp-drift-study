@@ -170,7 +170,7 @@ jobs:
           ollama pull llama3.2:3b
           TOOLS=$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)
           nice -n 10 python analysis/process_daily.py --tools "$TOOLS" --store processed --model llama3.2:3b \
-            --minutes ${{ inputs.llama_minutes || 180 }} --changes-only 2>&1 | tee -a "data/logs/${DATA_DATE}_llama.log"
+            --minutes ${{ inputs.llama_minutes || 120 }} --max-changes 400 --changes-only 2>&1 | tee -a "data/logs/${DATA_DATE}_llama.log"
 
       - name: Stop Llama
         if: always()
