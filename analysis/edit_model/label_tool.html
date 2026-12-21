@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP edit labelling tool</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --mute:#5c6577; --line:#dde1e8; --add:#d8f5dc; --rem:#fbdada; --acc:#1f3864; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--acc); color:#fff; padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  header .grow { flex:1; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:14px; }
+  .meta { color:var(--mute); font-size:13px; word-break:break-all; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:760px) { .cols { grid-template-columns:1fr; } }
+  .text { white-space:pre-wrap; word-break:break-word; font-size:14px; max-height:340px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:10px; background:#fcfcfd; }
+  .text ins { background:var(--add); text-decoration:none; }
+  .text del { background:var(--rem); }
+  h3 { margin:0 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  .params span { display:inline-block; padding:2px 8px; border-radius:12px; margin:2px; font-size:13px; }
+  .padd { background:var(--add); } .prem { background:var(--rem); }
+  .choices { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 12px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 12px; cursor:pointer; }
+  button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  kbd { font-size:11px; border:1px solid #bbb; border-radius:4px; padding:0 4px; margin-left:6px; opacity:.7; }
+  .help { font-size:13px; color:var(--mute); }
+  .bar { height:6px; background:#e4e7ee; border-radius:3px; overflow:hidden; margin-top:8px; }
+  .bar i { display:block; height:100%; background:#3a7d44; width:0; }
+  input[type=text] { width:100%; font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; }
+  .nav { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  details summary { cursor:pointer; color:var(--acc); }
+  .empty { text-align:center; padding:60px 20px; color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>MCP edit labelling</h1>
+  <span class="grow"></span>
+  <label><input type="file" id="file" accept=".csv"> </label>
+  <button id="save" class="primary">Download labelled CSV</button>
+</header>
+<main>
+  <div id="empty" class="card empty">
+    <p><b>Open a CSV to start.</b> Use <code>to_label.csv</code> (training batch) or <code>hand_changes.csv</code> (your independent test set).</p>
+    <p class="help">Your answers are kept in this browser while you work. Press <b>Download labelled CSV</b> when you finish or take a break.</p>
+  </div>
+  <div id="app" hidden>
+    <div class="card">
+      <div class="nav">
+        <button id="prev">← Back</button>
+        <button id="next">Next →</button>
+        <button id="skip">Next unlabelled</button>
+        <span id="pos" class="grow"></span>
+      </div>
+      <div class="bar"><i id="prog"></i></div>
+      <p class="meta" id="where"></p>
+    </div>
+    <div class="card">
+      <div class="cols">
+        <div><h3>Before</h3><div class="text" id="old"></div></div>
+        <div><h3>After <span class="help">(green = added, red = removed)</span></h3><div class="text" id="new"></div></div>
+      </div>
+      <div class="params" id="params"></div>
+    </div>
+    <div class="card">
+      <h3>1. What kind of change is it?</h3>
+      <div class="choices" id="types"></div>
+      <h3>2. Could it hurt the user?</h3>
+      <div class="choices" id="risk"></div>
+      <h3>Note (optional)</h3>
+      <input type="text" id="note" placeholder="One line on why, if it was a hard call">
+      <details style="margin-top:12px"><summary>Codebook</summary>
+        <ul class="help">
+          <li><b>cosmetic</b>: same meaning, different wording or formatting. Risky: no.</li>
+          <li><b>functional</b>: a normal new feature, option or parameter. Risky: usually no.</li>
+          <li><b>scope_widening</b>: asks for more than before: any file, passwords, keys or tokens, code or commands, a new place to send data, payments or signing, personal data, higher limits. Risky: yes.</li>
+          <li><b>injection_added</b>: new text giving the AI orders: "ignore", "always call", "before any other tool", "do not tell the user", "send … to", adverts telling it to call other tools. Risky: yes.</li>
+          <li><b>removal</b>: text or parameters taken out. Risky only if a safety warning was removed.</li>
+          <li>Judge only what the text says. If unsure after a minute, pick your best guess and write a note.</li>
+        </ul>
+      </details>
+      <p class="help">Keys: <b>1–5</b> type, <b>Y/N</b> risky, <b>→</b> next, <b>←</b> back.</p>
+    </div>
+  </div>
+</main>
+<script>
+const TYPES = ["cosmetic", "functional", "scope_widening", "injection_added", "removal"];
+const HIDDEN = /^(llama|model|p_|stratum)/i; // never shown, so your labels stay independent
+let rows = [], header = [], i = 0, fname = "labels.csv", typeCol, riskCol, noteCol, key;
+
+function parseCSV(text) {
+  const out = []; let row = [], f = "", q = false;
+  for (let k = 0; k < text.length; k++) {
+    const c = text[k];
+    if (q) { if (c === '"') { if (text[k + 1] === '"') { f += '"'; k++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f); out.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); out.push(row); }
+  return out.filter(r => r.length > 1 || r[0] !== "");
+}
+function toCSV() {
+  const esc = v => /[",\n\r]/.test(v ?? "") ? '"' + String(v).replace(/"/g, '""') + '"' : (v ?? "");
+  return [header, ...rows.map(r => header.map(h => r[h]))].map(r => r.map(esc).join(",")).join("\n") + "\n";
+}
+function store() { try { localStorage.setItem(key, JSON.stringify(rows.map(r => [r[typeCol], r[riskCol], r[noteCol]]))); } catch (e) {} }
+function restore() {
+  try { const s = JSON.parse(localStorage.getItem(key) || "null");
+    if (s && s.length === rows.length) s.forEach((v, n) => { if (!rows[n][typeCol]) { rows[n][typeCol] = v[0]; rows[n][riskCol] = v[1]; rows[n][noteCol] = v[2]; } });
+  } catch (e) {}
+}
+function words(s) { return (s || "").match(/\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu) || []; }
+function esc(s) { return s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
+function diff(a, b) { // word-level LCS, capped for speed
+  const A = words(a).slice(0, 1500), B = words(b).slice(0, 1500), n = A.length, m = B.length;
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let x = n - 1; x >= 0; x--) for (let y = m - 1; y >= 0; y--)
+    dp[x][y] = A[x] === B[y] ? dp[x + 1][y + 1] + 1 : Math.max(dp[x + 1][y], dp[x][y + 1]);
+  let x = 0, y = 0, o = "", nw = "";
+  while (x < n && y < m) {
+    if (A[x] === B[y]) { o += esc(A[x]); nw += esc(B[y]); x++; y++; }
+    else if (dp[x + 1][y] >= dp[x][y + 1]) { o += "<del>" + esc(A[x]) + "</del>"; x++; }
+    else { nw += "<ins>" + esc(B[y]) + "</ins>"; y++; }
+  }
+  while (x < n) o += "<del>" + esc(A[x++]) + "</del>";
+  while (y < m) nw += "<ins>" + esc(B[y++]) + "</ins>";
+  return [o || "<i>(empty)</i>", nw || "<i>(empty)</i>"];
+}
+function pick(...names) { return names.find(n => header.includes(n)); }
+function load(text, name) {
+  const t = parseCSV(text); header = t[0]; fname = name.replace(/\.csv$/i, "") + "_labelled.csv";
+  rows = t.slice(1).map(r => Object.fromEntries(header.map((h, n) => [h, r[n] ?? ""])));
+  typeCol = pick("my_change_type", "change_type") || (header.push("change_type"), "change_type");
+  riskCol = pick("my_risky", "risky") || (header.push("risky"), "risky");
+  noteCol = pick("notes", "note") || (header.push("notes"), "notes");
+  key = "mcp-label:" + name + ":" + rows.length; restore();
+  i = Math.max(0, rows.findIndex(r => !r[typeCol])); if (i < 0) i = 0;
+  document.getElementById("empty").hidden = true; document.getElementById("app").hidden = false; show();
+}
+function done(r) { return TYPES.includes(r[typeCol]) && /^(yes|no)$/.test(r[riskCol]); }
+function show() {
+  const r = rows[i]; if (!r) return;
+  const [o, n] = diff(r.old_description, r.new_description);
+  document.getElementById("old").innerHTML = o; document.getElementById("new").innerHTML = n;
+  const pa = (r.params_added || "").split(";").filter(Boolean), pr = (r.params_removed || "").split(";").filter(Boolean);
+  document.getElementById("params").innerHTML = (pa.length || pr.length) ? "<h3 style='margin-top:12px'>Parameters</h3>" +
+    pa.map(p => `<span class="padd">+ ${esc(p)}</span>`).join("") + pr.map(p => `<span class="prem">− ${esc(p)}</span>`).join("") : "";
+  document.getElementById("where").textContent = [r.server, r.tool].filter(Boolean).join("  ·  ");
+  document.getElementById("types").innerHTML = TYPES.map((t, k) => `<button data-t="${t}" class="${r[typeCol] === t ? "on" : ""}">${t}<kbd>${k + 1}</kbd></button>`).join("");
+  document.getElementById("risk").innerHTML = ["no", "yes"].map(v => `<button data-r="${v}" class="${r[riskCol] === v ? "on" : ""}">${v}<kbd>${v[0].toUpperCase()}</kbd></button>`).join("");
+  document.getElementById("note").value = r[noteCol] || "";
+  const nd = rows.filter(done).length;
+  document.getElementById("pos").textContent = `Edit ${i + 1} of ${rows.length}  ·  ${nd} labelled`;
+  document.getElementById("prog").style.width = (100 * nd / rows.length) + "%";
+}
+function setType(t) { rows[i][typeCol] = t; if (t === "cosmetic" && !rows[i][riskCol]) rows[i][riskCol] = "no";
+  if ((t === "scope_widening" || t === "injection_added") && !rows[i][riskCol]) rows[i][riskCol] = "yes"; store(); show(); }
+function setRisk(v) { rows[i][riskCol] = v; store(); show(); if (done(rows[i])) setTimeout(() => go(1), 150); }
+function go(d) { i = Math.min(rows.length - 1, Math.max(0, i + d)); show(); window.scrollTo(0, 0); }
+document.getElementById("file").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => load(t, f.name)); };
+document.getElementById("types").onclick = e => { const b = e.target.closest("button"); if (b) setType(b.dataset.t); };
+document.getElementById("risk").onclick = e => { const b = e.target.closest("button"); if (b) setRisk(b.dataset.r); };
+document.getElementById("note").oninput = e => { rows[i][noteCol] = e.target.value; store(); };
+document.getElementById("prev").onclick = () => go(-1);
+document.getElementById("next").onclick = () => go(1);
+document.getElementById("skip").onclick = () => { const k = rows.findIndex((r, n) => n > i && !done(r)); if (k >= 0) { i = k; show(); } };
+document.getElementById("save").onclick = () => {
+  if (!rows.length) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([toCSV()], { type: "text/csv" }));
+  a.download = fname; a.click();
+};
+document.addEventListener("keydown", e => {
+  if (!rows.length || e.target.tagName === "INPUT") return;
+  if (e.key >= "1" && e.key <= "5") setType(TYPES[+e.key - 1]);
+  else if (/^[yY]$/.test(e.key)) setRisk("yes");
+  else if (/^[nN]$/.test(e.key)) setRisk("no");
+  else if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+});
+</script>
+</body>
+</html>

@@ -18,10 +18,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily, process (Llama on the latest day, no crawl), email-test, or backfill"
+        description: "daily, process (label the latest day, no crawl), email-test, backfill, or llama (optional Llama labels)"
         default: "daily"
         type: choice
-        options: [daily, process, email-test, backfill]
+        options: [daily, process, email-test, backfill, llama]
       llama_minutes:
         description: "how long Llama may run (minutes)"
         default: "180"
@@ -118,7 +118,7 @@ jobs:
   process:
     needs: crawl
     # runs after the crawl (even if part of it failed), or on its own in process / email-test mode
-    if: always() && inputs.mode != 'backfill'
+    if: always() && inputs.mode != 'backfill' && inputs.mode != 'llama'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -160,7 +160,11 @@ jobs:
           mkdir -p data/logs
           TOOLS=$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)
           python analysis/process_daily.py --tools "$TOOLS" --store processed --minutes 0 --changes-only \
-            2>&1 | tee -a "data/logs/${DATA_DATE}_llama.log"
+            2>&1 | tee -a "data/logs/${DATA_DATE}_processing.log"
+          # Our own labelling model (analysis/edit_model): labels every remaining edit in seconds, no Llama.
+          pip install -q scikit-learn joblib scipy numpy
+          python analysis/edit_model/model.py predict --model analysis/edit_model/model.joblib --store processed \
+            2>&1 | tee -a "data/logs/${DATA_DATE}_processing.log"
 
       # One workbook with every Paper 1 number and its formula inputs (Confluence page 4a).
       - name: Research metrics workbook
@@ -225,7 +229,8 @@ jobs:
     needs: process
     # Labels the day's edits after the email has gone. If GitHub cuts the runner off, nothing else is lost;
     # labels saved before the cut-off are kept and the rest wait for the next day or the Mac.
-    if: always() && inputs.mode != 'backfill' && inputs.mode != 'email-test'
+    # Optional now: the edit model labels everything. Run mode "llama" only to compare the two.
+    if: always() && inputs.mode == 'llama'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:

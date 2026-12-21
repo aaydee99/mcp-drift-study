@@ -10,3 +10,6 @@ analysis/out/
 analysis/finetune/data/
 analysis/finetune/adapters/
 analysis/finetune/fused/
+analysis/edit_model/__pycache__/
+analysis/edit_model/pool.jsonl.gz
+analysis/edit_model/to_label*.csv

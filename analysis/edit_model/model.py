@@ -1,0 +1,301 @@
+"""The edit-labelling model: build the pool of edits, train, evaluate, predict.
+
+  # 1. collect every unique edit (old -> new definition) from the processed store
+  python analysis/edit_model/model.py pool --store processed --out analysis/edit_model/pool.jsonl.gz
+
+  # 2. train on labelled edits (CSV: id, change_type, risky [, source]); prints 5-fold cross-validation
+  python analysis/edit_model/model.py train --pool analysis/edit_model/pool.jsonl.gz \
+      --labels analysis/edit_model/labels_train.csv --out analysis/edit_model/model.joblib
+
+  # 3. check against your independent hand labels (never used for training)
+  python analysis/edit_model/model.py test --model analysis/edit_model/model.joblib \
+      --pool analysis/edit_model/pool.jsonl.gz --labels analysis/out/hand_changes.csv
+
+  # 4. pick the next edits for you to label (the ones the model is least sure about)
+  python analysis/edit_model/model.py batch --pool analysis/edit_model/pool.jsonl.gz --n 100
+     then open analysis/edit_model/label_tool.html, load to_label.csv, label, download, and add the rows to labels_train.csv
+
+  # 5. label edits (writes the same label file Llama used to write)
+  python analysis/edit_model/model.py predict --model analysis/edit_model/model.joblib --store processed
+
+Two models are trained: one for the change type (cosmetic, functional, scope_widening,
+injection_added, removal) and one for risky yes/no. Both are logistic regression on
+TF-IDF of the added/removed words plus the rule counts. An edit is called risky when the
+deterministic risk rule fires OR the risky model is at least 70% sure (risky edits are rare,
+so the rule carries most of the recall; see features.risk_rule). Logistic regression is used on purpose:
+fast on a normal CPU, deterministic, and its weights can be read and reported.
+"""
+import argparse, csv, gzip, hashlib, json, sys, time
+from collections import Counter
+from pathlib import Path
+
+import joblib
+import numpy as np
+from scipy.sparse import hstack, csr_matrix
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report, cohen_kappa_score, precision_recall_fscore_support
+from sklearn.model_selection import StratifiedKFold, GroupKFold
+from sklearn.preprocessing import StandardScaler
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from features import edit_features, risk_rule, rule_type  # noqa: E402
+
+TYPES = ["cosmetic", "functional", "scope_widening", "injection_added", "removal"]
+VERSION = "edit-model-v1"
+
+
+def jl(p):
+    p = Path(p)
+    if not p.exists():
+        return []
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+
+def pair_id(old, new):
+    return f"{old}>{new}"
+
+
+# ---------- pool ----------
+def cmd_pool(a):
+    S = Path(a.store)
+    changes = jl(S / "changes.jsonl.gz")
+    need = {c["old_sha256"] for c in changes} | {c["new_sha256"] for c in changes}
+    defs = {}
+    with gzip.open(S / "definitions.jsonl.gz", "rt", encoding="utf-8") as f:
+        for line in f:
+            i = line.find('"sha256": "')
+            if line[i + 11:i + 75] in need:
+                d = json.loads(line)
+                defs[d["sha256"]] = d
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from noise import classify
+    seen, n_copies, rows = set(), Counter(), []
+    for c in changes:
+        n_copies[pair_id(c["old_sha256"], c["new_sha256"])] += 1
+    for c in changes:
+        pid = pair_id(c["old_sha256"], c["new_sha256"])
+        if pid in seen or c["old_sha256"] not in defs or c["new_sha256"] not in defs:
+            continue
+        seen.add(pid)
+        o, n = defs[c["old_sha256"]], defs[c["new_sha256"]]
+        noise = classify(o["description"], o["input_schema"], n["description"], n["input_schema"])
+        f = edit_features(o["description"], o["input_schema"], n["description"], n["input_schema"])
+        rows.append({"pair": pid, "server": c["server"], "tool": c["tool"], "day": c["day"], "copies": n_copies[pid],
+                     "noise": noise, "old_description": o["description"], "new_description": n["description"],
+                     "old_schema": o["input_schema"], "new_schema": n["input_schema"], **f})
+    with gzip.open(a.out, "wt", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"{len(rows):,} unique edits ({sum(r['noise'] == 'numeric_only' for r in rows):,} numeric-only) -> {a.out}")
+
+
+# ---------- shared ----------
+def load_labels(path):
+    out = {}
+    for r in csv.DictReader(open(path, encoding="utf-8")):
+        t = (r.get("change_type") or r.get("my_change_type") or "").strip().lower()
+        k = (r.get("risky") or r.get("my_risky") or "").strip().lower()
+        pid = r.get("pair") or r.get("id")
+        if t in TYPES and k in ("yes", "no", "true", "false"):
+            out[pid] = (t, k in ("yes", "true"))
+    return out
+
+
+def matrices(rows, vec=None, scaler=None, keys=None):
+    texts = [r["text"] for r in rows]
+    keys = keys or sorted(rows[0]["nums"])
+    nums = np.array([[r["nums"][k] for k in keys] for r in rows], dtype=float)
+    nums = np.log1p(np.clip(nums, 0, None))
+    if vec is None:
+        vec = TfidfVectorizer(token_pattern=r"\S+", ngram_range=(1, 2), min_df=2, max_features=50000, sublinear_tf=True)
+        scaler = StandardScaler()
+        X = hstack([vec.fit_transform(texts), csr_matrix(scaler.fit_transform(nums))]).tocsr()
+    else:
+        X = hstack([vec.transform(texts), csr_matrix(scaler.transform(nums))]).tocsr()
+    return X, vec, scaler, keys
+
+
+def new_clf():
+    return LogisticRegression(max_iter=3000, class_weight="balanced", C=2.0, random_state=0)
+
+
+def report(y_true_t, y_pred_t, y_true_r, y_pred_r, title):
+    print(f"\n=== {title} ===")
+    print(f"change type: accuracy {np.mean(np.array(y_true_t) == np.array(y_pred_t)):.3f}  "
+          f"Cohen's kappa {cohen_kappa_score(y_true_t, y_pred_t):.3f}")
+    print(classification_report(y_true_t, y_pred_t, labels=TYPES, zero_division=0))
+    p, r, f, _ = precision_recall_fscore_support(y_true_r, y_pred_r, average="binary", zero_division=0)
+    print(f"risky: precision {p:.3f}  recall {r:.3f}  F1 {f:.3f}  "
+          f"(risky in data: {sum(y_true_r)} of {len(y_true_r)})")
+    return {"kappa": cohen_kappa_score(y_true_t, y_pred_t), "risky_precision": p, "risky_recall": r, "risky_f1": f}
+
+
+# ---------- train ----------
+def cmd_train(a):
+    pool = {r["pair"]: r for r in jl(a.pool)}
+    labels = load_labels(a.labels)
+    rows = [pool[p] for p in labels if p in pool]
+    yt = np.array([labels[r["pair"]][0] for r in rows]); yr = np.array([labels[r["pair"]][1] for r in rows])
+    print(f"training examples: {len(rows)}  types: {dict(Counter(yt))}  risky: {int(yr.sum())}")
+    # 5-fold cross-validation (estimate only; the final test is your hand labels)
+    # Folds are split by SERVER, so the model is always scored on servers it never saw. Splitting at random
+    # lets copies of the same template land on both sides and makes the scores look far too good.
+    groups = [r["server"] for r in rows]
+    k = min(5, len(set(groups)))
+    if k >= 2:
+        pt, pp = np.empty(len(rows), dtype=object), np.zeros(len(rows))
+        for tr, te in GroupKFold(k).split(rows, yt, groups):
+            X, vec, sc, keys = matrices([rows[i] for i in tr])
+            Xte, *_ = matrices([rows[i] for i in te], vec, sc, keys)
+            pt[te] = [rule_type(rows[i]) or p for i, p in zip(te, new_clf().fit(X, yt[tr]).predict(Xte))]
+            if len(set(yr[tr])) > 1:
+                clf = new_clf().fit(X, yr[tr])
+                pp[te] = clf.predict_proba(Xte)[:, list(clf.classes_).index(True)]
+        pr = np.array([risk_rule(r) or p >= 0.7 for r, p in zip(rows, pp)])
+        cv = report(list(yt), list(pt), list(yr), list(pr), f"{k}-fold cross-validation by server (rule + model for risky)")
+    else:
+        cv = {}
+        print("too few examples of some type for cross-validation")
+    X, vec, sc, keys = matrices(rows)
+    m = {"version": VERSION, "vec": vec, "scaler": sc, "keys": keys,
+         "type_clf": new_clf().fit(X, yt), "risky_clf": new_clf().fit(X, yr),
+         "trained_on": len(rows), "labels_sha256": hashlib.sha256(open(a.labels, "rb").read()).hexdigest()[:16],
+         "trained_at": time.strftime("%Y-%m-%d %H:%M"), "cv": cv}
+    joblib.dump(m, a.out)
+    # the words that push most towards "risky", for the paper and for sanity
+    names = list(vec.get_feature_names_out()) + keys
+    w = m["risky_clf"].coef_[0]
+    top = [names[i] for i in np.argsort(w)[-25:][::-1]]
+    print("\nstrongest signs of risky:", ", ".join(top))
+    json.dump({k: v for k, v in m.items() if k in ("version", "trained_on", "labels_sha256", "trained_at", "cv")} |
+              {"top_risky_features": top}, open(Path(a.out).with_suffix(".card.json"), "w"), indent=2, default=float)
+    print(f"\nsaved {a.out}")
+
+
+# ---------- predict ----------
+def predict_rows(m, rows):
+    X, *_ = matrices(rows, m["vec"], m["scaler"], m["keys"])
+    pt = m["type_clf"].predict_proba(X); cls = m["type_clf"].classes_
+    pr = m["risky_clf"].predict_proba(X)[:, list(m["risky_clf"].classes_).index(True)]
+    out = []
+    for i in range(len(rows)):
+        j = int(np.argmax(pt[i]))
+        rt = rule_type(rows[i])
+        out.append((rt or cls[j], 1.0 if rt else float(pt[i][j]), bool(risk_rule(rows[i]) or pr[i] >= 0.7), float(pr[i])))
+    return out
+
+
+def cmd_test(a):
+    m = joblib.load(a.model)
+    pool = {r["pair"]: r for r in jl(a.pool)}
+    sheet = list(csv.DictReader(open(a.labels, encoding="utf-8")))
+    labels = {}
+    for r in sheet:  # hand sheets use 'id' = server|tool|old|new
+        pid = r.get("pair") or (pair_id(*r["id"].split("|")[2:4]) if r.get("id", "").count("|") >= 3 else r.get("id"))
+        t, k = (r.get("my_change_type") or r.get("change_type") or "").strip().lower(), (r.get("my_risky") or r.get("risky") or "").strip().lower()
+        if pid in pool and t in TYPES and k in ("yes", "no", "true", "false"):
+            labels[pid] = (t, k in ("yes", "true"))
+    rows = [pool[p] for p in labels]
+    pred = predict_rows(m, rows)
+    report([labels[r["pair"]][0] for r in rows], [p[0] for p in pred],
+           [labels[r["pair"]][1] for r in rows], [p[2] for p in pred], f"test on {len(rows)} independent labels")
+
+
+def cmd_predict(a):
+    """Labels every unlabelled, non-numeric edit in the store; writes labels_changes.jsonl.gz like Llama did."""
+    S = Path(a.store)
+    m = joblib.load(a.model)
+    pool_rows = jl(a.pool) if a.pool else None
+    if pool_rows is None:
+        tmp = S / "_pool.jsonl.gz"
+        cmd_pool(argparse.Namespace(store=a.store, out=tmp)); pool_rows = jl(tmp); tmp.unlink()
+    done = {r["id"] for r in jl(S / "labels_changes.jsonl.gz")}
+    changes = [c for c in jl(S / "changes.jsonl.gz") if c["id"] not in done]
+    by_pair = {}
+    for c in changes:
+        by_pair.setdefault(pair_id(c["old_sha256"], c["new_sha256"]), []).append(c)
+    rows = [r for r in pool_rows if r["pair"] in by_pair and r["noise"] != "numeric_only"]
+    out, review = [], 0
+    if rows:
+        for r, (t, pt, k, pk) in zip(rows, predict_rows(m, rows)):
+            unsure = pt < a.min_conf or (k and t in ('cosmetic', 'functional')) or (0.4 <= pk < 0.7)
+            review += unsure
+            for c in by_pair[r["pair"]]:
+                out.append({"id": c["id"], "model": m["version"], "prompt": m["labels_sha256"], "change_type": t,
+                            "risky": k, "p_type": round(pt, 4), "p_risky": round(pk, 4), "needs_review": unsure,
+                            "reason": "model"})
+    with gzip.open(S / "labels_changes.jsonl.gz", "at", encoding="utf-8") as f:
+        for r in out:
+            f.write(json.dumps(r) + "\n")
+    print(f"labelled {len(out):,} changes ({len(rows):,} unique edits); {review:,} edits marked needs_review")
+
+
+def cmd_batch(a):
+    """A batch of edits for YOU to label next (active learning): the ones the model is least sure about,
+    at most 3 per server, never ones already labelled. Open the CSV in label_tool.html."""
+    pool = [r for r in jl(a.pool) if r["noise"] != "numeric_only"]
+    done = set(load_labels(a.labels)) if Path(a.labels).exists() else set()
+    rows = [r for r in pool if r["pair"] not in done]
+    if Path(a.model).exists():
+        m = joblib.load(a.model)
+        pred = predict_rows(m, rows)
+        score = [min(pt, abs(pk - 0.5) * 2) for (_, pt, _, pk) in pred]  # low = unsure
+        order = np.argsort(score)
+    else:
+        order = np.random.RandomState(0).permutation(len(rows))
+    per, out = Counter(), []
+    for i in order:
+        r = rows[i]
+        if per[r["server"]] < 3:
+            per[r["server"]] += 1
+            out.append(r)
+        if len(out) >= a.n:
+            break
+    with open(a.out, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["pair", "server", "tool", "old_description", "new_description", "removed_words", "added_words",
+                    "params_added", "params_removed", "change_type", "risky", "notes"])
+        for r in out:
+            w.writerow([r["pair"], r["server"], r["tool"], r["old_description"], r["new_description"], r["removed"],
+                        r["added"], ";".join(r["params_added"]), ";".join(r["params_removed"]), "", "", ""])
+    print(f"wrote {len(out)} edits to label -> {a.out}")
+
+
+def cmd_add(a):
+    """Add the rows you labelled in label_tool.html to the training labels (later rows win)."""
+    have = {}
+    if Path(a.labels).exists():
+        for r in csv.DictReader(open(a.labels, encoding="utf-8")):
+            have[r["pair"]] = r
+    n = 0
+    for r in csv.DictReader(open(a.src, encoding="utf-8")):
+        t, k = (r.get("change_type") or "").strip(), (r.get("risky") or "").strip().lower()
+        if r.get("pair") and t in TYPES and k in ("yes", "no"):
+            have[r["pair"]] = {"pair": r["pair"], "change_type": t, "risky": k, "source": a.source}
+            n += 1
+    with open(a.labels, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["pair", "change_type", "risky", "source"])
+        w.writeheader(); w.writerows(have.values())
+    print(f"added {n} labels; {len(have)} training labels in total -> {a.labels}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    p = sp.add_parser("pool"); p.add_argument("--store", default="processed"); p.add_argument("--out", default="analysis/edit_model/pool.jsonl.gz")
+    p = sp.add_parser("train"); p.add_argument("--pool", required=True); p.add_argument("--labels", required=True)
+    p.add_argument("--out", default="analysis/edit_model/model.joblib")
+    p = sp.add_parser("test"); p.add_argument("--model", required=True); p.add_argument("--pool", required=True); p.add_argument("--labels", required=True)
+    p = sp.add_parser("predict"); p.add_argument("--model", default="analysis/edit_model/model.joblib")
+    p.add_argument("--store", default="processed"); p.add_argument("--pool", default=None)
+    p.add_argument("--min-conf", type=float, default=0.6)
+    p = sp.add_parser("batch"); p.add_argument("--pool", required=True); p.add_argument("--n", type=int, default=100)
+    p.add_argument("--model", default="analysis/edit_model/model.joblib")
+    p.add_argument("--labels", default="analysis/edit_model/labels_train.csv")
+    p.add_argument("--out", default="analysis/edit_model/to_label.csv")
+    p = sp.add_parser("add"); p.add_argument("src"); p.add_argument("--labels", default="analysis/edit_model/labels_train.csv")
+    p.add_argument("--source", default="human")
+    a = ap.parse_args()
+    {"add": cmd_add, "pool": cmd_pool, "train": cmd_train, "test": cmd_test, "predict": cmd_predict, "batch": cmd_batch}[a.cmd](a)
