@@ -1,0 +1,18 @@
+15:47:01 21,792 events today; 14,833 new definitions; 507 added to the Llama queue
+15:47:01 10,162 changed tools and 516 removed tools today
+15:47:12 Llama to do: 10,162 changes, 0 tools; budget 0 min
+15:47:17 changes: 5,517 numeric-only (no Llama); 4,645 to label as 4,316 unique edits; cap 400 per run, the rest wait for the next run or the Mac
+15:47:17 labelled 0 changes and 0 tools (0 errors); 0 tools still queued for later days
+15:47:31 summary  day: 2026-12-21
+15:47:31 summary  model: llama3.2:3b
+15:47:31 summary  unique_definitions_total: 328047
+15:47:31 summary  new_definitions_today: 14833
+15:47:31 summary  changes_today: 10162
+15:47:31 summary  removed_today: 516
+15:47:31 summary  changes_total: 10162
+15:47:31 summary  tools_labelled_total: 31
+15:47:31 summary  tools_still_queued: 0
+15:47:31 summary  label_benign: 17
+15:47:31 summary  label_suspicious: 14
+15:47:31 summary  change_type_total_numeric_only: 5517
+15:47:31 summary  change_type_today_numeric_only: 5517
