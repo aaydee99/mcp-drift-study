@@ -150,36 +150,17 @@ jobs:
             gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber || echo "first processing run"
           fi
 
-      - name: Cache the Llama model
+      # Fast step, no Llama: store the day's changes, apply the noise filter, write research files.
+      # Llama runs in its own job afterwards, so the email always goes out even if Llama is cut off.
+      - name: Prepare the day (no Llama)
         if: inputs.mode != 'email-test'
-        uses: actions/cache@v4
-        with:
-          path: ~/.ollama/models
-          key: ollama-llama3.2-3b
-
-      # Ollama gets 3 of the machine's 4 cores at low priority, so the runner itself stays responsive.
-      # GitHub's CPU is slow (~50 s per tool), so here Llama labels only the day's CHANGES (few per day).
-      # The big backlog of tool definitions is labelled on a Mac with analysis/run_on_mac.sh.
-      - name: Process with Llama
-        if: inputs.mode != 'email-test'
-        timeout-minutes: 230
         continue-on-error: true
-        env:
-          LLM_THREADS: "3"
         run: |
           set -o pipefail
           mkdir -p data/logs
-          curl -fsSL https://ollama.com/install.sh | sh
-          sudo systemctl stop ollama 2>/dev/null || true
-          (nice -n 15 ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5
-          ollama pull llama3.2:3b
           TOOLS=$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)
-          nice -n 10 python analysis/process_daily.py --tools "$TOOLS" --store processed --model llama3.2:3b \
-            --minutes ${{ inputs.llama_minutes || 120 }} --max-changes 400 --changes-only 2>&1 | tee -a "data/logs/${DATA_DATE}_llama.log"
-
-      - name: Stop Llama
-        if: always()
-        run: pkill -f "ollama serve" || true
+          python analysis/process_daily.py --tools "$TOOLS" --store processed --minutes 0 --changes-only \
+            2>&1 | tee -a "data/logs/${DATA_DATE}_llama.log"
 
       # One workbook with every Paper 1 number and its formula inputs (Confluence page 4a).
       - name: Research metrics workbook
@@ -236,6 +217,62 @@ jobs:
           git config user.email "mcp-drift-bot@users.noreply.github.com"
           git add data/logs 2>/dev/null || exit 0
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git commit -m "logs: Llama processing $DATA_DATE"
+          git commit -m "logs: processing $DATA_DATE"
           git pull --rebase --autostash
           git push
+
+  llama:
+    needs: process
+    # Labels the day's edits after the email has gone. If GitHub cuts the runner off, nothing else is lost;
+    # labels saved before the cut-off are kept and the rest wait for the next day or the Mac.
+    if: always() && inputs.mode != 'backfill' && inputs.mode != 'email-test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install httpx scipy numpy openpyxl
+      - name: Fetch the day and the processed store
+        run: |
+          TAG=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '[.[].tagName|select(startswith("data-"))]|sort|last')
+          echo "DATA_DATE=${TAG#data-}" >> "$GITHUB_ENV"
+          mkdir -p data/tools data/errors processed data/logs
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "tools_remote_*" -D data/tools --clobber
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "answered_remote_*" -D data/tools --clobber || true
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "errors_remote_*" -D data/errors --clobber || true
+          gh release download state -R "$GITHUB_REPOSITORY" -p state.json.gz -D data --clobber || true
+          gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber
+      - name: Cache the Llama model
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-llama3.2-3b
+      - name: Label edits with Llama
+        timeout-minutes: 80
+        continue-on-error: true
+        env:
+          LLM_THREADS: "3"
+        run: |
+          set -o pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          (nice -n 15 ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5
+          ollama pull llama3.2:3b
+          nice -n 10 python analysis/process_daily.py --store processed --model llama3.2:3b \
+            --minutes ${{ inputs.llama_minutes || 60 }} --max-changes 200 --changes-only 2>&1 | tee -a "data/logs/${DATA_DATE}_llama.log"
+      - name: Stop Llama
+        if: always()
+        run: pkill -f "ollama serve" || true
+      - name: Refresh the workbook and save
+        if: always()
+        run: |
+          python analysis/research_metrics.py --day "$DATA_DATE" --store processed \
+            --answered "$(ls data/tools/answered_remote_*.jsonl.gz 2>/dev/null | tail -1)" \
+            --state data/state.json.gz --tools "$(ls data/tools/tools_remote_*.jsonl.gz | tail -1)" \
+            --errors "$(ls data/errors/errors_remote_*.jsonl.gz 2>/dev/null | tail -1)" --hand analysis/hand_changes.csv || true
+          gh release upload processed processed/* --clobber -R "$GITHUB_REPOSITORY"
