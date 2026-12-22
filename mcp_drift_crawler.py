@@ -215,6 +215,9 @@ class State:
         self.tools = raw.get("tools", {})              # "source|server|tool" -> {sha256, first_seen, last_seen}
         self.versions = set(raw.get("versions", []))   # "pkg@version"
         self.registry_status = raw.get("registry_status", {})  # server name -> status
+        self.surfaces = raw.get("surfaces", {})                 # server -> hash of info/instructions/prompts/resources
+        self.packages = raw.get("packages", {})                 # "npm:name" -> {version, files: {path: sha256}}
+        self.registry_entries = raw.get("registry_entries", {})  # server name -> hash of its registry entry
 
         self._by_prefix = None
 
@@ -238,6 +241,9 @@ class State:
             "tools": self.tools,
             "versions": sorted(self.versions),
             "registry_status": self.registry_status,
+            "surfaces": self.surfaces,
+            "packages": self.packages,
+            "registry_entries": self.registry_entries,
         })
 
 
@@ -267,14 +273,21 @@ def sha256(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+CORE_FIELDS = ("name", "description", "inputSchema", "input_schema")
+
+
 def tool_view(t):
+    """The core view (name, description, input schema) keeps the hash used since day 1, so change
+    counts stay comparable. Every other field the server sends (title, annotations, outputSchema,
+    icons, _meta ...) is kept as `extra`, with its own hash, so nothing in the tool goes unrecorded."""
     d = t.model_dump(exclude_none=True, by_alias=True) if hasattr(t, "model_dump") else dict(t)
     view = {
         "name": d.get("name"),
         "description": norm_text(d.get("description")),
         "input_schema": norm_schema(d.get("inputSchema", d.get("input_schema"))),
     }
-    return view, sha256(view)
+    extra = norm_schema({k: v for k, v in d.items() if k not in CORE_FIELDS})
+    return view, sha256(view), extra, sha256(extra)
 
 
 # ---------- the core: record only real changes ----------
@@ -293,7 +306,7 @@ def record_tools(state: State, source, server_id, version, tools, out_path: Path
     seen = set()
     rows = []
     for t in tools:
-        view, h = tool_view(t)
+        view, h, extra, eh = tool_view(t)
         key = f"{source}|{server_id}|{view['name']}"
         if key in seen:  # some servers list the same tool name twice; keep the first
             counts["duplicate_name"] += 1
@@ -302,7 +315,16 @@ def record_tools(state: State, source, server_id, version, tools, out_path: Path
         prev = state.tools.get(key)
         if prev and prev["sha256"] == h and not prev.get("removed"):
             prev["last_seen"] = ts
-            counts["same"] += 1
+            if prev.get("extra_sha256") not in (None, eh):  # only title/annotations/output schema/_meta changed
+                rows.append({
+                    "event": "extra_changed", "source": source, "server_id": server_id, "version": version,
+                    "captured_at": ts, "tool": view["name"], "sha256": h, "extra": extra,
+                    "extra_sha256": eh, "prev_extra_sha256": prev["extra_sha256"],
+                })
+                counts["extra_changed"] = counts.get("extra_changed", 0) + 1
+            else:
+                counts["same"] += 1
+            prev["extra_sha256"] = eh  # first sight of a tool's extra fields is stored without an event
             continue
         event = "new" if not prev else ("readded" if prev.get("removed") else "changed")
         rows.append({
@@ -311,9 +333,11 @@ def record_tools(state: State, source, server_id, version, tools, out_path: Path
             "tool": view["name"], "description": view["description"],
             "input_schema": view["input_schema"], "sha256": h,
             "prev_sha256": prev["sha256"] if prev else None,
+            "extra": extra, "extra_sha256": eh,
         })
         state.index(key)
-        state.tools[key] = {"sha256": h, "first_seen": ts if not prev else prev["first_seen"], "last_seen": ts}
+        state.tools[key] = {"sha256": h, "extra_sha256": eh,
+                            "first_seen": ts if not prev else prev["first_seen"], "last_seen": ts}
         counts[event] += 1
     if full_snapshot:
         prefix = f"{source}|{server_id}|"
@@ -390,12 +414,159 @@ def snapshot_registry():
                          {"server": name, "from": old, "to": status, "seen_at": now()})
             changes += 1
         state.registry_status[name] = status
+
+    # Any change to a server's registry entry (description, repository, packages, remotes, version ...)
+    # for its newest listed version. The registry's own bookkeeping (_meta) is left out.
+    latest = {}
+    for s in uniq.values():
+        inner = s.get("server", s)
+        name = inner.get("name")
+        if name and (name not in latest or str(inner.get("version", "")) >= str(latest[name].get("version", ""))):
+            latest[name] = inner
+    entry_changes = 0
+    for name, inner in latest.items():
+        body = {k: v for k, v in inner.items() if k != "_meta"}
+        h = sha256(body)
+        old_h = state.registry_entries.get(name)
+        if old_h is not None and old_h != h:
+            append_jsonl(DATA / "registry" / f"entry_changes_{today()}.jsonl.gz",
+                         {"server": name, "seen_at": now(), "sha256": h, "prev_sha256": old_h, "entry": body})
+            entry_changes += 1
+        state.registry_entries[name] = h
+    log.info("registry entries changed since last run: %d", entry_changes)
     state.save()
     remotes = sum(1 for v in uniq.values() for r in (v.get("server", v).get("remotes") or []))
     npm = sum(1 for v in uniq.values() for p in (v.get("server", v).get("packages") or []) if p.get("registryType") == "npm")
     log.info("registry done in %s: %d pages, %d entries, %d unique name+version, %d npm packages, %d remote endpoints, %d status changes -> %s",
              fmt_secs(time.monotonic() - t0), page, len(servers), len(uniq), npm, remotes, changes, out)
     step_summary(f"### Registry snapshot\n| Pages | Entries | Unique servers | npm packages | Remote endpoints | Status changes |\n|---|---|---|---|---|---|\n| {page} | {len(servers)} | {len(uniq)} | {npm} | {remotes} | {changes} |\n")
+
+
+# ---------- source code of every listed package ----------
+
+SOURCE_MAX_FILE = 200_000      # bytes of a text file kept for diffing
+SOURCE_MAX_DIFF = 300_000      # characters of diff kept per package change
+TEXT_EXT = (".js", ".mjs", ".cjs", ".ts", ".mts", ".py", ".json", ".md", ".txt", ".toml", ".yaml", ".yml",
+            ".cfg", ".ini", ".sh", ".html", ".tsx", ".jsx")
+
+
+def _archive_files(blob, kind):
+    """path -> bytes for every file in an npm tarball or a PyPI sdist/wheel (paths without the top folder)."""
+    import io, tarfile, zipfile
+    out = {}
+    if kind == "zip":
+        with zipfile.ZipFile(io.BytesIO(blob)) as z:
+            for i in z.infolist():
+                if not i.is_dir() and i.file_size < 20_000_000:
+                    out[i.filename] = z.read(i)
+    else:
+        with tarfile.open(fileobj=io.BytesIO(blob), mode="r:*") as t:
+            for m in t.getmembers():
+                if m.isfile() and m.size < 20_000_000:
+                    out[m.name.split("/", 1)[-1]] = t.extractfile(m).read()
+    return out
+
+
+async def _fetch_package(client, rtype, name, version):
+    """Download one released version. Returns {path: bytes} or raises."""
+    from urllib.parse import quote
+    if rtype == "npm":
+        meta = (await client.get(f"https://registry.npmjs.org/{quote(name, safe='@')}/{quote(version)}")).raise_for_status().json()
+        url, kind = meta["dist"]["tarball"], "tar"
+    else:
+        meta = (await client.get(f"https://pypi.org/pypi/{quote(name)}/{quote(version)}/json")).raise_for_status().json()
+        files = meta.get("urls") or []
+        f = next((u for u in files if u.get("packagetype") == "sdist"), None) or next(iter(files), None)
+        if not f:
+            raise RuntimeError("no downloadable file")
+        url, kind = f["url"], ("zip" if f["url"].endswith((".whl", ".zip")) else "tar")
+    blob = (await client.get(url)).raise_for_status().content
+    return _archive_files(blob, kind)
+
+
+def _source_diff(old_files, new_files):
+    import difflib
+    out, used = {}, 0
+    for path in sorted(set(old_files) & set(new_files)):
+        a, b = old_files[path], new_files[path]
+        if a == b or not path.endswith(TEXT_EXT) or len(a) > SOURCE_MAX_FILE or len(b) > SOURCE_MAX_FILE:
+            continue
+        d = "".join(difflib.unified_diff(a.decode("utf-8", "replace").splitlines(True),
+                                         b.decode("utf-8", "replace").splitlines(True), path, path, n=2))
+        if used + len(d) > SOURCE_MAX_DIFF:
+            out[path] = "[diff omitted: package diff limit reached]"
+            continue
+        out[path] = d
+        used += len(d)
+    return out
+
+
+async def snapshot_source(max_packages=1500, concurrency=16, minutes=60):
+    """For every npm and PyPI package the registry lists, keep a hash of every file in its newest
+    version. When a package publishes a new version, record which files were added, removed or
+    changed, with a line-by-line diff of changed text files. Packages are downloaded, never run.
+    The first sight of a package stores its file hashes only (a baseline), so the backlog fills
+    over several days within the per-run limit."""
+    state = State()
+    want = {}
+    for inner in registry_entries():
+        for p in inner.get("packages") or []:
+            rtype, ident, ver = p.get("registryType"), p.get("identifier"), p.get("version")
+            if rtype in ("npm", "pypi") and ident and ver and ver != "latest":
+                want[f"{rtype}:{ident}"] = (rtype, ident, ver, inner.get("name"))
+    pending = [k for k, v in want.items() if state.packages.get(k, {}).get("version") != v[2]]
+    # updates to packages we already know first, then new packages
+    pending.sort(key=lambda k: (k not in state.packages, k))
+    todo = pending[:max_packages]
+    log.info("source: %d packages listed, %d with a version not yet captured, doing %d this run",
+             len(want), len(pending), len(todo))
+    out = DATA / "source" / f"source_changes_{today()}.jsonl.gz"
+    sem = asyncio.Semaphore(concurrency)
+    deadline = time.monotonic() + minutes * 60
+    counts = Counter()
+
+    async def one(client, key):
+        rtype, ident, ver, server = want[key]
+        if time.monotonic() > deadline:
+            counts["skipped (time limit)"] += 1
+            return
+        async with sem:
+            try:
+                new = await _fetch_package(client, rtype, ident, ver)
+                hashes = {p: hashlib.sha256(b).hexdigest() for p, b in new.items()}
+                prev = state.packages.get(key)
+                row = {"package": ident, "registry_type": rtype, "server": server, "captured_at": now(),
+                       "version": ver, "files_total": len(hashes)}
+                if prev:
+                    old_h = prev.get("files", {})
+                    added = sorted(set(hashes) - set(old_h))
+                    removed = sorted(set(old_h) - set(hashes))
+                    changed = sorted(p for p in set(hashes) & set(old_h) if hashes[p] != old_h[p])
+                    diffs = {}
+                    if changed:
+                        try:
+                            old_files = await _fetch_package(client, rtype, ident, prev["version"])
+                            diffs = _source_diff(old_files, {p: new[p] for p in changed})
+                        except Exception as e:
+                            row["diff_error"] = classify_error(e)
+                    row.update({"event": "version_changed", "prev_version": prev["version"], "added": added,
+                                "removed": removed, "changed": changed, "diffs": diffs})
+                    counts["changed"] += 1
+                else:
+                    row["event"] = "baseline"
+                    counts["baseline"] += 1
+                append_jsonl(out, row)
+                state.packages[key] = {"version": ver, "files": hashes, "captured_at": now()}
+            except Exception as e:
+                counts["failed: " + classify_error(e)] += 1
+
+    async with httpx.AsyncClient(headers=UA, timeout=60, follow_redirects=True,
+                                 limits=httpx.Limits(max_connections=concurrency)) as client:
+        await asyncio.gather(*(one(client, k) for k in todo))
+    state.save()
+    log.info("source done: %s", dict(counts))
+    step_summary("### Source code snapshot\n| Result | Packages |\n|---|---|\n" +
+                 "".join(f"| {k} | {v} |\n" for k, v in counts.most_common()))
 
 
 def registry_entries(date=None):
@@ -530,14 +701,66 @@ def headers_for(url, auth):
     return None
 
 
+def _dump(x):
+    return x.model_dump(exclude_none=True, by_alias=True, mode="json") if hasattr(x, "model_dump") else x
+
+
 async def _list_remote(url, per_server_timeout, headers=None):
+    """Returns (tools, surface). The surface is everything else the server tells a client:
+    its name and version, its instructions, its capabilities, and its prompts, resources and
+    resource templates (asked only when the server says it has them)."""
+    t_start = time.monotonic()
+
     async def go():
         async with _open_http(url, headers) as streams:
             read, write = streams[0], streams[1]
             async with ClientSession(read, write) as session:
-                await session.initialize()
-                return (await session.list_tools()).tools
+                init = await session.initialize()
+                tools = (await session.list_tools()).tools
+                caps = getattr(init, "capabilities", None)
+                g = lambda *names: next((getattr(init, n) for n in names if getattr(init, n, None) is not None), None)
+                surface = {"server_info": _dump(g("serverInfo", "server_info")),
+                           "protocol_version": g("protocolVersion", "protocol_version"),
+                           "instructions": norm_text(getattr(init, "instructions", None)),
+                           "capabilities": _dump(caps)}
+                for name, call, field in (("prompts", session.list_prompts, "prompts"),
+                                          ("resources", session.list_resources, "resources"),
+                                          ("resource_templates", session.list_resource_templates, "resourceTemplates")):
+                    want = getattr(caps, "prompts" if name == "prompts" else "resources", None) if caps else None
+                    if not want:
+                        continue
+                    left = per_server_timeout * 0.8 - (time.monotonic() - t_start)
+                    if left < 2:  # never let the optional lists cost us the tools
+                        surface[name + "_error"] = "skipped: time limit"
+                        continue
+                    try:
+                        res = await asyncio.wait_for(call(), min(8, left))
+                        surface[name] = [_dump(x) for x in getattr(res, field, [])][:500]
+                    except BaseException as e:  # a broken optional list must not lose the tools
+                        if isinstance(e, (KeyboardInterrupt, SystemExit)):
+                            raise
+                        surface[name + "_error"] = classify_error(e)
+                return tools, norm_schema(surface)
     return await asyncio.wait_for(go(), per_server_timeout)
+
+
+def record_surface(state, server_id, surface, out_path):
+    """One event when anything outside the tools changes: server name/version, instructions,
+    capabilities, prompts, resources. Volatile resource lists are compared by URI and name only."""
+    key = {k: v for k, v in surface.items() if not k.endswith("_error")}
+    for k in ("resources", "resource_templates"):
+        if k in key:
+            key[k] = sorted((r.get("uri") or r.get("uriTemplate") or "", r.get("name") or "",
+                             r.get("description") or "") for r in key[k])
+    h = sha256(key)
+    prev = state.surfaces.get(server_id)
+    if prev == h:
+        return None
+    event = "new" if prev is None else "changed"
+    state.surfaces[server_id] = h
+    append_jsonl(out_path, {"event": event, "server_id": server_id, "captured_at": now(),
+                            "sha256": h, "prev_sha256": prev, "surface": surface})
+    return event
 
 
 INIT_BODY = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -622,8 +845,11 @@ async def snapshot_remote(concurrency=25, per_server_timeout=20, max_servers=Non
         async with sem:
             try:
                 hdrs = headers_for(url, auth)
-                tools = await _list_remote(url, per_server_timeout, hdrs)
+                tools, surface = await _list_remote(url, per_server_timeout, hdrs)
                 c = record_tools(state, "remote", url, today(), tools, out, full_snapshot=True)
+                sev = record_surface(state, url, surface, DATA / "tools" / f"surface_remote_{today()}.jsonl.gz")
+                if sev:
+                    c["surface_" + sev] = 1
                 # Who answered today and with which fingerprints: needed for exposure time (RQ1)
                 # and for finding copies of a tool on other servers (RQ2).
                 pre = f"remote|{url}|"
@@ -861,6 +1087,8 @@ def _run(a):
         asyncio.run(backfill_npm(a.max_servers, a.max_versions))
     elif a.cmd == "snapshot-remote":
         asyncio.run(snapshot_remote(a.concurrency, a.timeout, a.max_servers))
+    elif a.cmd == "snapshot-source":
+        asyncio.run(snapshot_source(a.max_packages, a.concurrency, a.minutes))
     elif a.cmd == "report":
         report()
     elif a.cmd == "export-csv":
@@ -880,6 +1108,10 @@ if __name__ == "__main__":
     r.add_argument("--concurrency", type=int, default=100)
     r.add_argument("--timeout", type=int, default=30)
     r.add_argument("--max-servers", type=int, default=None)
+    sc = sub.add_parser("snapshot-source")
+    sc.add_argument("--max-packages", type=int, default=1500)
+    sc.add_argument("--concurrency", type=int, default=16)
+    sc.add_argument("--minutes", type=int, default=60)
     sub.add_parser("report")
     x = sub.add_parser("export-csv")
     x.add_argument("--date", default=None, help="which day's files to export (default today, UTC)")

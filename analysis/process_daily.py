@@ -83,7 +83,8 @@ def main():
         known.add(h)
         schema = parse_schema(e.get("input_schema"))
         d = {"sha256": h, "tool": e["tool"], "server": e["server_id"], "first_seen": e["captured_at"],
-             "description": e.get("description") or "", "input_schema": schema}
+             "description": e.get("description") or "", "input_schema": schema,
+             "extra": e.get("extra") or {}}  # title, annotations, output schema, _meta
         f = {"sha256": h, **features(d["description"], schema)}
         new_defs.append(d); new_feats.append(f)
         group = "strong" if f["strong_flag"] else "weak" if f["rule_flagged"] else "control"

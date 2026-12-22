@@ -247,10 +247,18 @@ def update_stores(a, S):
     rows = [r for r in rows if r["day"] != a.day]
     errs = jl(a.errors) if a.errors else []
     ev = Counter(e["event"] for e in jl(a.tools)) if a.tools else Counter()
+    D = Path(a.data)
+    surf = Counter(r.get("event") for r in jl(D / "tools" / f"surface_remote_{a.day}.jsonl.gz"))
+    entries = len(jl(D / "registry" / f"entry_changes_{a.day}.jsonl.gz"))
+    src = Counter(r.get("event") for r in jl(D / "source" / f"source_changes_{a.day}.jsonl.gz"))
     rows.append({"day": a.day, "servers_answered": len(today) or "", "servers_failed": len(errs) or "",
-                 "tools_new": ev["new"], "tools_changed": ev["changed"], "tools_removed": ev["removed"]})
+                 "tools_new": ev["new"], "tools_changed": ev["changed"], "tools_removed": ev["removed"],
+                 "tool_extra_fields_changed": ev["extra_changed"],
+                 "server_surface_changed": surf["changed"], "registry_entries_changed": entries,
+                 "packages_new_version": src["version_changed"], "packages_baselined": src["baseline"]})
     with open(dc, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(sorted(rows, key=lambda r: r["day"]))
+        cols = list(dict.fromkeys(k for r in rows for k in r))
+        w = csv.DictWriter(f, fieldnames=cols, restval=""); w.writeheader(); w.writerows(sorted(rows, key=lambda r: r["day"]))
     return presence, life, props, all_changes, labels, today or prev, rows, errs
 
 
@@ -474,7 +482,10 @@ def build(a, S):
     # ---- failures today
     fr = Counter(e.get("reason", "") for e in errs)
     sheet("Failures today", ["reason", "servers"], fr.most_common(), f"Servers that did not return a tool list on {a.day}.")
-    sheet("Daily trend", list(trend[0]), [tuple(r.values()) for r in trend])
+    cols = list(dict.fromkeys(k for r in trend for k in r))
+    sheet("Daily trend", cols, [tuple(r.get(c, "") for c in cols) for r in trend],
+          "One row per day. Tool changes are name/description/schema; extra fields are title, annotations, output schema and _meta; "
+          "server surface is name, version, instructions, capabilities, prompts and resources; packages are the source code of npm and PyPI releases.")
 
     # ---- summary and readme first
     ws = wb.active; ws.title = "Summary"
@@ -524,5 +535,6 @@ if __name__ == "__main__":
     ap.add_argument("--tools", default=None)
     ap.add_argument("--errors", default=None)
     ap.add_argument("--hand", default="analysis/hand_changes.csv")
+    ap.add_argument("--data", default="data", help="folder with the day's surface, registry and source files")
     a = ap.parse_args()
     build(a, Path(a.store))

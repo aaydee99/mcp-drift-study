@@ -73,6 +73,14 @@ jobs:
           python mcp_drift_crawler.py snapshot-registry
           python mcp_drift_crawler.py snapshot-remote --concurrency 100 --timeout 30
 
+      # Source code of every npm and PyPI package the registry lists: file hashes, and a diff of
+      # every changed file when a new version is published. The backlog fills over several days.
+      - name: Source code snapshot
+        if: github.event_name == 'schedule' || inputs.mode == 'daily'
+        timeout-minutes: 75
+        continue-on-error: true
+        run: python mcp_drift_crawler.py snapshot-source --max-packages 1500 --minutes 60
+
       - name: npm backfill
         if: inputs.mode == 'backfill'
         timeout-minutes: 300
@@ -146,6 +154,10 @@ jobs:
           if [ "${{ inputs.mode }}" != "email-test" ]; then
             gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "tools_remote_*" -D data/tools --clobber
             gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "answered_remote_*" -D data/tools --clobber || echo "no answered file for this day"
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "surface_remote_*" -D data/tools --clobber || true
+            mkdir -p data/registry data/source
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "entry_changes_*" -D data/registry --clobber || true
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "source_changes_*" -D data/source --clobber || true
             gh release download state -R "$GITHUB_REPOSITORY" -p state.json.gz -D data --clobber || true
             gh release download processed -R "$GITHUB_REPOSITORY" -D processed --clobber || echo "first processing run"
           fi
