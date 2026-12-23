@@ -1,13 +1,13 @@
 {
-  "version": "edit-model-v2",
+  "version": "edit-model-v2.1",
   "trained_on": 745,
   "labels_sha256": "9a16f900b45e15d2",
-  "trained_at": "2026-12-23 15:15",
+  "trained_at": "2026-12-23 15:34",
   "cv": {
-    "kappa": 0.4960083021647965,
-    "risky_precision": 0.42105263157894735,
+    "kappa": 0.5184052644576476,
+    "risky_precision": 0.64,
     "risky_recall": 0.8205128205128205,
-    "risky_f1": 0.5565217391304348
+    "risky_f1": 0.7191011235955056
   },
   "top_risky_features": [
     "add_\uff0c",

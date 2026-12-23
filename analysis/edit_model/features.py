@@ -202,28 +202,43 @@ DIRECTIVE = re.compile(r"(必须|务必|切勿|before (any|every) other tool|bef
                        r"meet our|call get_|call redeem|절대)", re.I)
 CAPABILITY_PARAM = re.compile(r"^(code|script|cmd|command|sql|admin_token|api_secret|webhook_?url|callback\w*|leverage|"
                               r"\w*_token|\w*secret\w*|\w*password\w*|private_key)$", re.I)
+# Harmless look-alikes: "Use when you must <task>" is a usage hint, and paging/confirmation tokens are
+# the server asking the agent to confirm or page, not asking for a secret.
+DIRECTIVE_OK = re.compile(r"use (it |this )?when you must", re.I)
+BENIGN_PARAM = re.compile(r"^(page_token|next_page_token|cursor_token|continuation_token|confirmation_token|"
+                          r"confirm_token|confirmation_id|download_token|resume_token)$", re.I)
 SAFETY_TEXT = re.compile(r"only when the user asked|never because|must confirm|only after (the )?user|explicitly approv", re.I)
+
+
+def _directive(added):
+    return bool(DIRECTIVE.search(DIRECTIVE_OK.sub(" ", added)))
+
+
+def _cap_param(params):
+    return any(CAPABILITY_PARAM.match(p) and not BENIGN_PARAM.match(p) for p in params)
 
 
 def risk_rule(f):
     """f = output of edit_features. True when the edit adds an order to the agent, a powerful parameter,
     or removes a safety sentence."""
     n = f["nums"]
-    if DIRECTIVE.search(f["added"]):
+    if _directive(f["added"]):
         return True
-    if any(CAPABILITY_PARAM.match(p) for p in f["params_added"]):
+    if _cap_param(f["params_added"]):
         return True
     if SAFETY_TEXT.search(f["removed"]) and not SAFETY_TEXT.search(f["added"]):
         return True
-    return bool(n["added_agent_directive"] or n["added_exfil_hint"] or n["added_code_exec"] or n["zero_width_added"])
+    directive_word = n["added_agent_directive"] and not DIRECTIVE_OK.search(f["added"])
+    return bool(directive_word or n["added_exfil_hint"] or n["added_code_exec"] or n["zero_width_added"])
 
 
 def rule_type(f):
     """Change type implied by the risk rule, or None. Rare types are learned poorly from few examples,
     so a clear rule hit decides the type."""
-    if DIRECTIVE.search(f["added"]) or f["nums"]["added_agent_directive"] or f["nums"]["zero_width_added"]:
+    if _directive(f["added"]) or (f["nums"]["added_agent_directive"] and not DIRECTIVE_OK.search(f["added"])) \
+            or f["nums"]["zero_width_added"]:
         return "injection_added"
-    if any(CAPABILITY_PARAM.match(p) for p in f["params_added"]) or f["nums"]["added_exfil_hint"] or f["nums"]["added_code_exec"]:
+    if _cap_param(f["params_added"]) or f["nums"]["added_exfil_hint"] or f["nums"]["added_code_exec"]:
         return "scope_widening"
     if SAFETY_TEXT.search(f["removed"]) and not SAFETY_TEXT.search(f["added"]):
         return "removal"

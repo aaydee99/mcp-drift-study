@@ -42,7 +42,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from features import edit_features, risk_rule, rule_type  # noqa: E402
 
 TYPES = ["cosmetic", "functional", "scope_widening", "injection_added", "removal"]
-VERSION = "edit-model-v2"
+VERSION = "edit-model-v2.1"
+# Risky = the rule alone. On the 745 labels the model's own risky calls above 0.7 added 13 flags and 0 real
+# risky edits, so they now only send an edit to hand review (needs_review) instead of labelling it risky.
+RISKY_P = 1.01
+REVIEW_P = 0.4
 
 
 def jl(p):
@@ -153,7 +157,7 @@ def cmd_train(a):
             if len(set(yr[tr])) > 1:
                 clf = new_clf().fit(X, yr[tr])
                 pp[te] = clf.predict_proba(Xte)[:, list(clf.classes_).index(True)]
-        pr = np.array([risk_rule(r) or p >= 0.7 for r, p in zip(rows, pp)])
+        pr = np.array([risk_rule(r) or p >= RISKY_P for r, p in zip(rows, pp)])
         cv = report(list(yt), list(pt), list(yr), list(pr), f"{k}-fold cross-validation by server (rule + model for risky)")
     else:
         cv = {}
@@ -183,7 +187,7 @@ def predict_rows(m, rows):
     for i in range(len(rows)):
         j = int(np.argmax(pt[i]))
         rt = rule_type(rows[i])
-        out.append((rt or cls[j], 1.0 if rt else float(pt[i][j]), bool(risk_rule(rows[i]) or pr[i] >= 0.7), float(pr[i])))
+        out.append((rt or cls[j], 1.0 if rt else float(pt[i][j]), bool(risk_rule(rows[i]) or pr[i] >= RISKY_P), float(pr[i])))
     return out
 
 
@@ -220,7 +224,7 @@ def cmd_predict(a):
     out, review = [], 0
     if rows:
         for r, (t, pt, k, pk) in zip(rows, predict_rows(m, rows)):
-            unsure = pt < a.min_conf or (k and t in ('cosmetic', 'functional')) or (0.4 <= pk < 0.7)
+            unsure = pt < a.min_conf or (k and t in ('cosmetic', 'functional')) or (pk >= REVIEW_P and not k)
             review += unsure
             for c in by_pair[r["pair"]]:
                 out.append({"id": c["id"], "model": m["version"], "prompt": m["labels_sha256"], "change_type": t,
