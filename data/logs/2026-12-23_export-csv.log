@@ -7,3 +7,12 @@
 2026-12-23 09:20:24Z INFO    csv: summary_2026-12-23.csv  rows=46  0.0 MB
 2026-12-23 09:20:25Z INFO    email zip: mcp_drift_2026-12-23.zip  11.3 MB; too big to email (in the release instead): none
 2026-12-23 09:20:25Z INFO    === export-csv finished in 0m03s ===
+2026-12-23 12:20:00Z INFO    === export-csv started (crawler log file: data/logs/2026-12-23_export-csv.log) ===
+2026-12-23 12:20:02Z INFO    csv: failures_2026-12-23.csv  rows=29314  8.7 MB
+2026-12-23 12:20:02Z INFO    csv: needs_login_2026-12-23.csv  rows=17812  2.3 MB
+2026-12-23 12:20:02Z INFO    csv: tool_changes_2026-12-23.csv  rows=10863  7.7 MB
+2026-12-23 12:20:02Z INFO    csv: new_tools_2026-12-23.csv  rows=806  0.4 MB
+2026-12-23 12:20:02Z INFO    csv: registry_status_changes_2026-12-23.csv  rows=1769  0.1 MB
+2026-12-23 12:20:02Z INFO    csv: summary_2026-12-23.csv  rows=49  0.0 MB
+2026-12-23 12:20:02Z INFO    email zip: mcp_drift_2026-12-23.zip  9.1 MB; too big to email (in the release instead): none
+2026-12-23 12:20:02Z INFO    === export-csv finished in 0m01s ===
