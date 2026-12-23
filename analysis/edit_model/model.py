@@ -146,25 +146,40 @@ def cmd_train(a):
     # 5-fold cross-validation (estimate only; the final test is your hand labels)
     # Folds are split by SERVER, so the model is always scored on servers it never saw. Splitting at random
     # lets copies of the same template land on both sides and makes the scores look far too good.
+    # Extra examples (exact-test and synthetic) go into training folds only, never into the scored folds.
+    ex_rows, ex_t, ex_r = [], [], []
+    expool = {}
+    for ep in (a.extra_pool or []):
+        expool.update({r["pair"]: r for r in jl(ep)})
+    for el in (a.extra_labels or []):
+        for pid, (t, k) in load_labels(el).items():
+            r = pool.get(pid) or expool.get(pid)
+            if r is not None and pid not in labels:
+                ex_rows.append(r); ex_t.append(t); ex_r.append(k)
+    ex_t, ex_r = np.array(ex_t, dtype=object), np.array(ex_r, dtype=bool)
+    if ex_rows:
+        print(f"extra training-only examples: {len(ex_rows)}  types: {dict(Counter(ex_t))}")
     groups = [r["server"] for r in rows]
     k = min(5, len(set(groups)))
     if k >= 2:
         pt, pp = np.empty(len(rows), dtype=object), np.zeros(len(rows))
         for tr, te in GroupKFold(k).split(rows, yt, groups):
-            X, vec, sc, keys = matrices([rows[i] for i in tr])
+            X, vec, sc, keys = matrices([rows[i] for i in tr] + ex_rows)
             Xte, *_ = matrices([rows[i] for i in te], vec, sc, keys)
-            pt[te] = [rule_type(rows[i]) or p for i, p in zip(te, new_clf().fit(X, yt[tr]).predict(Xte))]
-            if len(set(yr[tr])) > 1:
-                clf = new_clf().fit(X, yr[tr])
+            ytt = np.concatenate([yt[tr].astype(object), ex_t]); yrr = np.concatenate([yr[tr], ex_r])
+            pt[te] = [rule_type(rows[i]) or p for i, p in zip(te, new_clf().fit(X, ytt).predict(Xte))]
+            if len(set(yrr)) > 1:
+                clf = new_clf().fit(X, yrr)
                 pp[te] = clf.predict_proba(Xte)[:, list(clf.classes_).index(True)]
         pr = np.array([risk_rule(r) or p >= RISKY_P for r, p in zip(rows, pp)])
         cv = report(list(yt), list(pt), list(yr), list(pr), f"{k}-fold cross-validation by server (rule + model for risky)")
     else:
         cv = {}
         print("too few examples of some type for cross-validation")
-    X, vec, sc, keys = matrices(rows)
+    X, vec, sc, keys = matrices(rows + ex_rows)
+    yt_all = np.concatenate([yt.astype(object), ex_t]); yr_all = np.concatenate([yr, ex_r])
     m = {"version": VERSION, "vec": vec, "scaler": sc, "keys": keys,
-         "type_clf": new_clf().fit(X, yt), "risky_clf": new_clf().fit(X, yr),
+         "type_clf": new_clf().fit(X, yt_all), "risky_clf": new_clf().fit(X, yr_all), "extra_examples": len(ex_rows),
          "trained_on": len(rows), "labels_sha256": hashlib.sha256(open(a.labels, "rb").read()).hexdigest()[:16],
          "trained_at": time.strftime("%Y-%m-%d %H:%M"), "cv": cv}
     joblib.dump(m, a.out)
@@ -291,6 +306,7 @@ if __name__ == "__main__":
     p = sp.add_parser("pool"); p.add_argument("--store", default="processed"); p.add_argument("--out", default="analysis/edit_model/pool.jsonl.gz")
     p = sp.add_parser("train"); p.add_argument("--pool", required=True); p.add_argument("--labels", required=True)
     p.add_argument("--out", default="analysis/edit_model/model.joblib")
+    p.add_argument("--extra-pool", action="append"); p.add_argument("--extra-labels", action="append")
     p = sp.add_parser("test"); p.add_argument("--model", required=True); p.add_argument("--pool", required=True); p.add_argument("--labels", required=True)
     p = sp.add_parser("predict"); p.add_argument("--model", default="analysis/edit_model/model.joblib")
     p.add_argument("--store", default="processed"); p.add_argument("--pool", default=None)
