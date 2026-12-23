@@ -2,3 +2,7 @@
 2026-12-23 09:16:18Z INFO    source: 30190 packages listed, 30190 with a version not yet captured, doing 1500 this run
 2026-12-23 09:17:03Z INFO    source done: {'baseline': 1498, 'failed: not found (404)': 2}
 2026-12-23 09:17:03Z INFO    === snapshot-source finished in 0m57s ===
+2026-12-23 12:12:17Z INFO    === snapshot-source started (crawler log file: data/logs/2026-12-23_snapshot-source.log) ===
+2026-12-23 12:12:30Z INFO    source: 30204 packages listed, 28710 with a version not yet captured, doing 1500 this run
+2026-12-23 12:13:35Z INFO    source done: {'failed: not found (404)': 2, 'baseline': 1494, 'changed': 4}
+2026-12-23 12:13:35Z INFO    === snapshot-source finished in 1m17s ===
