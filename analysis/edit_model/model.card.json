@@ -1,13 +1,51 @@
 {
-  "version": "edit-model-v2.1",
+  "version": "edit-model-v3",
   "trained_on": 745,
   "labels_sha256": "9a16f900b45e15d2",
-  "trained_at": "2026-12-23 17:35",
+  "trained_at": "2026-12-23 17:38",
   "cv": {
     "kappa": 0.5359884945530315,
     "risky_precision": 0.64,
     "risky_recall": 0.8205128205128205,
-    "risky_f1": 0.7191011235955056
+    "risky_f1": 0.7191011235955056,
+    "policy": {
+      "cosmetic": {
+        "precision": 0.7777777777777778,
+        "recall": 0.37168141592920356,
+        "auto": 54
+      },
+      "functional": {
+        "precision": 0.9106029106029107,
+        "recall": 0.7891891891891892,
+        "auto": 481
+      },
+      "scope_widening": {
+        "precision": null,
+        "recall": 0.0,
+        "auto": 0
+      },
+      "injection_added": {
+        "precision": 0.8666666666666667,
+        "recall": 0.7647058823529411,
+        "auto": 15
+      },
+      "removal": {
+        "precision": 0.7948717948717948,
+        "recall": 0.7560975609756098,
+        "auto": 39
+      },
+      "risky": {
+        "precision": 0.76,
+        "recall": 0.48717948717948717,
+        "n": 25
+      },
+      "candidate": {
+        "precision": 0.52,
+        "recall": 0.3333333333333333,
+        "n": 25
+      },
+      "coverage": 0.7906040268456376
+    }
   },
   "top_risky_features": [
     "add_important",

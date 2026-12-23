@@ -42,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from features import edit_features, risk_rule, rule_type  # noqa: E402
 
 TYPES = ["cosmetic", "functional", "scope_widening", "injection_added", "removal"]
-VERSION = "edit-model-v2.1"
+VERSION = "edit-model-v3"
 # Risky = the rule alone. On the 745 labels the model's own risky calls above 0.7 added 13 flags and 0 real
 # risky edits, so they now only send an edit to hand review (needs_review) instead of labelling it risky.
 RISKY_P = 1.01
@@ -136,6 +136,25 @@ def report(y_true_t, y_pred_t, y_true_r, y_pred_r, title):
     return {"kappa": cohen_kappa_score(y_true_t, y_pred_t), "risky_precision": p, "risky_recall": r, "risky_f1": f}
 
 
+def policy_report(rows, yt, yr, ptp, pp):
+    d = [decide(r, q, p) for r, q, p in zip(rows, ptp, pp)]
+    print("\n=== labelling policy (auto labels only; the rest go to hand review) ===")
+    out = {}
+    for t in TYPES:
+        m = [(lab == t and auto) for lab, auto, _ in d]
+        n = sum(m); tp = sum(1 for mm, y in zip(m, yt) if mm and y == t); tot = sum(1 for y in yt if y == t)
+        out[t] = {"precision": tp / n if n else None, "recall": tp / tot if tot else None, "auto": n}
+        print(f"  {t:16s} precision {tp / n if n else float('nan'):.2f}  recall {tp / tot:.2f}  auto-labelled {n}")
+    for lvl in ("risky", "candidate"):
+        m = [x[2] == lvl for x in d]; n = sum(m); tp = sum(1 for mm, y in zip(m, yr) if mm and y)
+        out[lvl] = {"precision": tp / n if n else None, "recall": tp / sum(yr), "n": n}
+        print(f"  {lvl:16s} precision {tp / n if n else float('nan'):.2f}  recall {tp / sum(yr):.2f}  n {n}")
+    auto = sum(1 for x in d if x[1])
+    print(f"  coverage: {auto} of {len(d)} edits labelled automatically ({auto / len(d):.0%}), the rest to review")
+    out["coverage"] = auto / len(d)
+    return out
+
+
 # ---------- train ----------
 def cmd_train(a):
     pool = {r["pair"]: r for r in jl(a.pool)}
@@ -163,16 +182,21 @@ def cmd_train(a):
     k = min(5, len(set(groups)))
     if k >= 2:
         pt, pp = np.empty(len(rows), dtype=object), np.zeros(len(rows))
+        ptp = [None] * len(rows)
         for tr, te in GroupKFold(k).split(rows, yt, groups):
             X, vec, sc, keys = matrices([rows[i] for i in tr] + ex_rows)
             Xte, *_ = matrices([rows[i] for i in te], vec, sc, keys)
             ytt = np.concatenate([yt[tr].astype(object), ex_t]); yrr = np.concatenate([yr[tr], ex_r])
-            pt[te] = [rule_type(rows[i]) or p for i, p in zip(te, new_clf().fit(X, ytt).predict(Xte))]
+            tc = new_clf().fit(X, ytt); q = tc.predict_proba(Xte)
+            for i, qi in zip(te, q):
+                ptp[i] = dict(zip(tc.classes_, map(float, qi)))
+            pt[te] = [rule_type(rows[i]) or p for i, p in zip(te, tc.predict(Xte))]
             if len(set(yrr)) > 1:
                 clf = new_clf().fit(X, yrr)
                 pp[te] = clf.predict_proba(Xte)[:, list(clf.classes_).index(True)]
         pr = np.array([risk_rule(r) or p >= RISKY_P for r, p in zip(rows, pp)])
         cv = report(list(yt), list(pt), list(yr), list(pr), f"{k}-fold cross-validation by server (rule + model for risky)")
+        cv["policy"] = policy_report(rows, yt, yr, ptp, pp)
     else:
         cv = {}
         print("too few examples of some type for cross-validation")
@@ -194,15 +218,38 @@ def cmd_train(a):
 
 
 # ---------- predict ----------
+# ---------- labelling policy: give a label only where it is reliable ----------
+# Gates chosen in cross-validation by server so each auto label is at least 75% precise (a margin above 70%).
+# Anything outside a gate keeps its best guess but is sent to hand review instead of being counted as labelled.
+def decide(row, probs, p_risky):
+    """probs: {type: probability}. Returns (label, auto, risky_level) with risky_level in risky/candidate/no."""
+    n = row["nums"]; rt = rule_type(row); S = n["f_risk_score"]
+    guess = rt or max(probs, key=probs.get)
+    if guess == "injection_added":
+        auto = rt == "injection_added" and S >= 2
+    elif guess == "cosmetic":
+        auto = (probs.get("cosmetic", 0) >= 0.6 and n["f_edit_ratio"] >= 0.85 and n["f_jaccard"] >= 0.8
+                and not n["params_added"] and not n["params_removed"]) or bool(n.get("f_cosmetic"))
+    elif guess == "scope_widening":
+        auto = False          # too few labelled examples for a reliable automatic label yet
+    else:                     # functional, removal
+        auto = probs.get(guess, 0) >= 0.5 or rt == guess
+    if risk_rule(row):
+        level = "risky" if S >= 3 else "candidate"
+    else:
+        level = "no"
+    return guess, bool(auto), level
+
+
 def predict_rows(m, rows):
     X, *_ = matrices(rows, m["vec"], m["scaler"], m["keys"])
     pt = m["type_clf"].predict_proba(X); cls = m["type_clf"].classes_
     pr = m["risky_clf"].predict_proba(X)[:, list(m["risky_clf"].classes_).index(True)]
     out = []
     for i in range(len(rows)):
-        j = int(np.argmax(pt[i]))
-        rt = rule_type(rows[i])
-        out.append((rt or cls[j], 1.0 if rt else float(pt[i][j]), bool(risk_rule(rows[i]) or pr[i] >= RISKY_P), float(pr[i])))
+        probs = dict(zip(cls, map(float, pt[i])))
+        lab, auto, level = decide(rows[i], probs, float(pr[i]))
+        out.append((lab, probs.get(lab, 1.0), level != "no", float(pr[i]), auto, level))
     return out
 
 
@@ -238,12 +285,12 @@ def cmd_predict(a):
     rows = [r for r in pool_rows if r["pair"] in by_pair and r["noise"] != "numeric_only"]
     out, review = [], 0
     if rows:
-        for r, (t, pt, k, pk) in zip(rows, predict_rows(m, rows)):
-            unsure = pt < a.min_conf or (k and t in ('cosmetic', 'functional')) or (pk >= REVIEW_P and not k)
+        for r, (t, pt, k, pk, auto, level) in zip(rows, predict_rows(m, rows)):
+            unsure = (not auto) or level == "candidate"
             review += unsure
             for c in by_pair[r["pair"]]:
                 out.append({"id": c["id"], "model": m["version"], "prompt": m["labels_sha256"], "change_type": t,
-                            "risky": k, "p_type": round(pt, 4), "p_risky": round(pk, 4), "needs_review": unsure,
+                            "risky": level == "risky", "risky_level": level, "p_type": round(pt, 4), "p_risky": round(pk, 4), "needs_review": unsure,
                             "reason": "model"})
     with gzip.open(S / "labels_changes.jsonl.gz", "at", encoding="utf-8") as f:
         for r in out:
@@ -260,7 +307,7 @@ def cmd_batch(a):
     if Path(a.model).exists():
         m = joblib.load(a.model)
         pred = predict_rows(m, rows)
-        score = [min(pt, abs(pk - 0.5) * 2) for (_, pt, _, pk) in pred]  # low = unsure
+        score = [min(p[1], abs(p[3] - 0.5) * 2) for p in pred]  # low = unsure
         order = np.argsort(score)
     else:
         order = np.random.RandomState(0).permutation(len(rows))
