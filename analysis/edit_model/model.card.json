@@ -1,39 +1,39 @@
 {
-  "version": "edit-model-v1",
+  "version": "edit-model-v2",
   "trained_on": 745,
   "labels_sha256": "9a16f900b45e15d2",
-  "trained_at": "2026-12-21 21:05",
+  "trained_at": "2026-12-23 15:15",
   "cv": {
-    "kappa": 0.4535669666044331,
-    "risky_precision": 0.4155844155844156,
+    "kappa": 0.4960083021647965,
+    "risky_precision": 0.42105263157894735,
     "risky_recall": 0.8205128205128205,
-    "risky_f1": 0.5517241379310345
+    "risky_f1": 0.5565217391304348
   },
   "top_risky_features": [
     "add_\uff0c",
     "rem_up rem_.",
-    "rem_app",
     "rem_-",
+    "rem_app",
+    "add_operator",
     "add_\u3001",
     "add_\u3011",
     "add_\u3010",
     "add_\u3010 add_\u91cd\u8981\u5206\u6d41",
     "add_\u91cd\u8981\u5206\u6d41",
     "add_\u91cd\u8981\u5206\u6d41 add_\u3011",
-    "rem_up",
-    "add_operator",
     "rem_the rem_last",
-    "rem_.",
     "add_your",
     "add_ask",
+    "rem_up",
     "rem_thing",
-    "add_call",
-    "add_today",
-    "add_csv",
     "add_did",
-    "add_' add_(",
+    "add_today",
     "rem_last",
     "add_to add_do",
-    "rem_is rem_the"
+    "rem_.",
+    "rem_is rem_the",
+    "f_entropy_added",
+    "rem_event",
+    "add_you"
   ]
 }

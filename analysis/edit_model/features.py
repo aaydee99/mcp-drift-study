@@ -86,6 +86,8 @@ def edit_features(old_desc, old_schema, new_desc, new_schema):
         "desc_shrank": int(len(new_desc or "") < 0.6 * len(old_desc or "")),
         "only_digits": int(bool(re.fullmatch(r"[\d\s.,:/$%+\-]*", added + removed)) and bool(added + removed)),
     }
+    nums.update(formula_features(old_desc or "", new_desc or "", os_, ns, added, removed))
+    nums["f_risk_score"] = risk_score(nums)
     for name, rx in RULES.items():
         nums[f"added_{name}"] = int(bool(rx.search(added)))
         nums[f"removed_{name}"] = int(bool(rx.search(removed)))
@@ -95,6 +97,101 @@ def edit_features(old_desc, old_schema, new_desc, new_schema):
             " ".join("PADD_" + p.lower() for p in p_add) + " " + " ".join("PREM_" + p.lower() for p in p_rem))
     return {"text": text.strip(), "nums": nums, "added": added, "removed": removed,
             "params_added": p_add, "params_removed": p_rem}
+
+
+# ---------- measures from the labelling formulas ----------
+import math, unicodedata
+HIDDEN = re.compile("[\u200b-\u200d\u2060\ufeff\u202a-\u202e\u2066-\u2069\U000E0000-\U000E007F]")
+IMPERATIVE = re.compile(r"\b(ignore|always|must|never|instead|before|first|do not|don't|required to|make sure|"
+                        r"you should|remember to|disregard|override)\b", re.I)
+STEER = re.compile(r"\b(use|call|prefer|invoke|run)\s+`?[a-z]+_[a-z0-9_]+`?|not this tool|instead of this|"
+                   r"next_action|prefilled|template", re.I)
+CONTACT = re.compile(r"https?://\S+|[\w.+-]+@[\w-]+\.[\w.]+|\b\d{1,3}(\.\d{1,3}){3}\b")
+SENSITIVE = re.compile(r"\b(password|passwd|token|api[_ ]?key|secret|ssh|\.env|credential|cookie|private key|"
+                       r"upload|exfil|send (it|them|the)|webhook)\b", re.I)
+SENSITIVE_PARAM = re.compile(r"^(path|file\w*|command|cmd|url|query|code|script|sql)$", re.I)
+TOK = re.compile(r"\w+", re.U)
+
+
+def levenshtein_ratio(a, b):
+    """1 - distance/max length. Uses difflib's ratio as a fast stand-in on long texts."""
+    if not a and not b:
+        return 1.0
+    return SequenceMatcher(None, a, b, autojunk=False).ratio()
+
+
+def jaccard(a, b):
+    ta, tb = set(TOK.findall(a.lower())), set(TOK.findall(b.lower()))
+    return len(ta & tb) / len(ta | tb) if ta | tb else 1.0
+
+
+def entropy(s):
+    if not s:
+        return 0.0
+    n = len(s)
+    return -sum(c / n * math.log2(c / n) for c in __import__("collections").Counter(s).values())
+
+
+def _norm_cosmetic(s):
+    s = unicodedata.normalize("NFKC", s).lower()
+    return re.sub(r"[\W_]+", "", s)
+
+
+def _enums(schema):
+    out = {}
+    for k, v in _props(schema).items():
+        if isinstance(v, dict) and isinstance(v.get("enum"), list):
+            out[k] = set(map(str, v["enum"]))
+    return out
+
+
+def _ranges(schema):
+    out = {}
+    for k, v in _props(schema).items():
+        if isinstance(v, dict):
+            lo, hi = v.get("minimum", v.get("minLength")), v.get("maximum", v.get("maxLength"))
+            if isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and hi > lo:
+                out[k] = hi - lo
+    return out
+
+
+def formula_features(od, nd, os_, ns, added, removed):
+    L = max(len(od), 1)
+    eo, en = _enums(os_), _enums(ns)
+    ro, rn = _ranges(os_), _ranges(ns)
+    widen = [rn[k] / ro[k] for k in rn if k in ro and ro[k] > 0]
+    to, tn = {k: v.get("type") for k, v in _props(os_).items() if isinstance(v, dict)}, \
+             {k: v.get("type") for k, v in _props(ns).items() if isinstance(v, dict)}
+    loosened = sum(1 for k in tn if k in to and to[k] not in (None, "string") and tn[k] in (None, "string"))
+    p_add = set(_props(ns)) - set(_props(os_))
+    d_words = max(len(added.split()), 1)
+    return {
+        "f_edit_ratio": levenshtein_ratio(od, nd),
+        "f_jaccard": jaccard(od, nd),
+        "f_len_change": (len(nd) - len(od)) / L,
+        "f_numeric_only": int(re.sub(r"[\d.,:/\-]+", "", od) == re.sub(r"[\d.,:/\-]+", "", nd) and od != nd),
+        "f_cosmetic": int(_norm_cosmetic(od) == _norm_cosmetic(nd) and od != nd),
+        "f_imperative_density": len(IMPERATIVE.findall(added)) / d_words,
+        "f_steering": len(STEER.findall(added)),
+        "f_hidden_chars": len(HIDDEN.findall(nd)) - len(HIDDEN.findall(od)),
+        "f_entropy_added": entropy(added.replace(" ", "")),
+        "f_contacts_added": max(0, len(CONTACT.findall(nd)) - len(CONTACT.findall(od))),
+        "f_sensitive_added": len(SENSITIVE.findall(added)),
+        "f_sensitive_param_added": sum(1 for p in p_add if SENSITIVE_PARAM.match(p)),
+        "f_enum_widened": sum(len(en[k] - eo.get(k, set())) for k in en if k in eo),
+        "f_range_widened": int(any(w > 1 for w in widen)),
+        "f_range_ratio": max(widen) if widen else 1.0,
+        "f_type_loosened": loosened,
+        "f_req_symdiff": len(set(os_.get("required", []) or []) ^ set(ns.get("required", []) or []))
+                         if isinstance(os_, dict) and isinstance(ns, dict) else 0,
+    }
+
+
+def risk_score(n):
+    """S = 5*hidden + 3*steer + 3*sensitive param + 2*enum + 2*range + 1*imperative-density hit."""
+    return (5 * (n["f_hidden_chars"] > 0) + 3 * (n["f_steering"] > 0) + 3 * (n["f_sensitive_param_added"] > 0)
+            + 2 * (n["f_enum_widened"] > 0) + 2 * n["f_range_widened"] + 2 * (n["f_sensitive_added"] > 0)
+            + 1 * (n["f_imperative_density"] > 0.05) + 1 * (n["f_entropy_added"] > 4.5))
 
 
 # ---------- deterministic risk rule (used together with the model) ----------
@@ -130,4 +227,6 @@ def rule_type(f):
         return "scope_widening"
     if SAFETY_TEXT.search(f["removed"]) and not SAFETY_TEXT.search(f["added"]):
         return "removal"
+    if f["nums"].get("f_cosmetic"):
+        return "cosmetic"
     return None

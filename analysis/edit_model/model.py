@@ -42,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from features import edit_features, risk_rule, rule_type  # noqa: E402
 
 TYPES = ["cosmetic", "functional", "scope_widening", "injection_added", "removal"]
-VERSION = "edit-model-v1"
+VERSION = "edit-model-v2"
 
 
 def jl(p):
