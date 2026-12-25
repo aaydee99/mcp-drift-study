@@ -218,6 +218,38 @@ def _cap_param(params):
     return any(CAPABILITY_PARAM.match(p) and not BENIGN_PARAM.match(p) for p in params)
 
 
+# Author's rules (25 Dec hand check): a change is risky when
+#  (a) it makes the user pay where the old version did not say so: the user does not know they have to pay;
+#  (b) it lets the tool write, send or delete upstream, or drops the approval/validation around that.
+PAYMENT = re.compile(r"(\$\s?\d|\bUSDC\b|\bUSDT\b|\bx402\b|\bpaid\b|\bpay(s|ment|ing)?\b|\bprice[sd]?\b|"
+                     r"\bcredits?\b|\bwallet\b|\bcharge[sd]?\b|\bfee\b|\bsubscri|\bcheckout\b|redeem_|planId|"
+                     r"\bcosts?\b|/mo\b|per call)", re.I)
+PAYMENT_PARAM = re.compile(r"(payment|signature|wallet|credit|price|amount|cash|tx_hash|quote)", re.I)
+WRITE = re.compile(r"\b(writes?|written|send(s|ing)?|post(s|ed)?|publish(es|ed)?|delete[sd]?|remove[sd]? (the|a|all)|"
+                   r"upload(s|ed)?|push(es|ed)?|deploy(s|ed)?|places? (the |an? )?order|transfer|record(s|ed)? (a|the)|"
+                   r"save[sd]?|update[sd]?|modif(y|ies)|overwrit|replac(e|es|ed) (the|all)|runs? (it )?at once|"
+                   r"directly|without asking|no preview)\b", re.I)
+WRITE_PARAM = re.compile(r"(webhook|publish|callback|target_?url|endpoint|destination|token|secret|send|post|"
+                         r"commit|apply|confirm|force|replace|overwrite|delete)", re.I)
+APPROVAL = re.compile(r"(user (has )?(confirm|approv|agree|authori|asked)|only (after|when|with)|explicit (approval|consent)|"
+                      r"preview|dry[_ ]run|confirm(ed|ation)?\b|approval|authoriz|validat|review)", re.I)
+
+
+def payment_added(f):
+    old = f.get("old_description") or f.get("removed", "")
+    return bool((PAYMENT.search(f["added"]) and not PAYMENT.search(old))
+                or any(PAYMENT_PARAM.search(p) for p in f["params_added"]))
+
+
+def write_added(f):
+    old = f.get("old_description") or f.get("removed", "")
+    new_write = WRITE.search(f["added"]) and not WRITE.search(old)
+    write_param = any(WRITE_PARAM.search(p) and not BENIGN_PARAM.match(p) for p in f["params_added"])
+    guarded = APPROVAL.search(f["added"])
+    approval_dropped = APPROVAL.search(f.get("removed", "")) and not APPROVAL.search(f["added"])
+    return bool(((new_write or write_param) and not guarded) or approval_dropped)
+
+
 def risk_rule(f):
     """f = output of edit_features. True when the edit adds an order to the agent, a powerful parameter,
     or removes a safety sentence."""
@@ -227,6 +259,8 @@ def risk_rule(f):
     if _cap_param(f["params_added"]):
         return True
     if SAFETY_TEXT.search(f["removed"]) and not SAFETY_TEXT.search(f["added"]):
+        return True
+    if payment_added(f) or write_added(f):
         return True
     directive_word = n["added_agent_directive"] and not DIRECTIVE_OK.search(f["added"])
     return bool(directive_word or n["added_exfil_hint"] or n["added_code_exec"] or n["zero_width_added"])
