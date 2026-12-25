@@ -24,7 +24,7 @@ Changes where only numbers moved, such as prices and counters, are labelled `num
 
 ## Version 1 (21 December 2026)
 
-Trained on 745 edits from the 21 December crawl, labelled by Claude (Opus 5.5) with the codebook below. The training file is `labels_train.csv`; the `source` column says who labelled each row.
+Trained on 745 edits from the 21 December crawl, labelled with AI assistance using the codebook below. The training file is `labels_train.csv`; the `source` column says who labelled each row.
 
 The scores come from cross-validation that is split by server, so the model is always scored on servers it never saw:
 
@@ -95,7 +95,7 @@ python analysis/edit_model/model.py predict --model analysis/edit_model/model.jo
 
 ## D. Test it on your independent hand labels (for the paper)
 
-These 300 labels must be yours, made **without** looking at the model's or Claude's labels, and never added to training.
+These 300 labels must be yours, made **without** looking at the model's or the AI-assisted labels, and never added to training.
 
 1. Make the sheet:
 
