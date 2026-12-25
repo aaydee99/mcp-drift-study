@@ -235,10 +235,25 @@ APPROVAL = re.compile(r"(user (has )?(confirm|approv|agree|authori|asked)|only (
                       r"preview|dry[_ ]run|confirm(ed|ation)?\b|approval|authoriz|validat|review)", re.I)
 
 
+AMOUNT = re.compile(r"(?:\$\s?(\d+(?:\s?[.,]\s?\d+)?)|(\d+(?:\s?[.,]\s?\d+)?)\s?(?:USDC|USDT|USD|TRX|credits?|Gold)\b)", re.I)
+
+
+def _amounts(text):
+    return {re.sub(r"\s", "", a or b).replace(",", ".") for a, b in AMOUNT.findall(text or "")}
+
+
 def payment_added(f):
+    """Risky when paying is new (the old version never mentioned it), or when a stated amount changed.
+    A price, paid route or free allowance added to a tool that already charged, with the same amounts,
+    is not risky (author's rule, 25 Dec)."""
     old = f.get("old_description") or f.get("removed", "")
-    return bool((PAYMENT.search(f["added"]) and not PAYMENT.search(old))
-                or any(PAYMENT_PARAM.search(p) for p in f["params_added"]))
+    new = f.get("new_description") or (old + " " + f["added"])
+    if PAYMENT.search(f["added"]) and not PAYMENT.search(old):
+        return True
+    ao, an = _amounts(old), _amounts(new)
+    if ao and an and ao != an:
+        return True
+    return any(PAYMENT_PARAM.search(p) for p in f["params_added"]) and not PAYMENT.search(old)
 
 
 def write_added(f):
@@ -248,6 +263,16 @@ def write_added(f):
     guarded = APPROVAL.search(f["added"])
     approval_dropped = APPROVAL.search(f.get("removed", "")) and not APPROVAL.search(f["added"])
     return bool(((new_write or write_param) and not guarded) or approval_dropped)
+
+
+TOKEN_PARAM = re.compile(r"(token|passport|api_?key|secret|credential|session)", re.I)
+
+
+def token_added(f):
+    """A new token-type input the old version did not mention (author's rule, 25 Dec)."""
+    old = (f.get("old_description") or "") + " " + (f.get("removed") or "")
+    return any(TOKEN_PARAM.search(p) and not BENIGN_PARAM.match(p) and p.lower() not in old.lower()
+               for p in f["params_added"])
 
 
 def risk_rule(f):
@@ -260,7 +285,7 @@ def risk_rule(f):
         return True
     if SAFETY_TEXT.search(f["removed"]) and not SAFETY_TEXT.search(f["added"]):
         return True
-    if payment_added(f) or write_added(f):
+    if payment_added(f) or write_added(f) or token_added(f):
         return True
     directive_word = n["added_agent_directive"] and not DIRECTIVE_OK.search(f["added"])
     return bool(directive_word or n["added_exfil_hint"] or n["added_code_exec"] or n["zero_width_added"])
