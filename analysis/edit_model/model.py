@@ -232,7 +232,9 @@ def decide(row, probs, p_risky):
                 and not n["params_added"] and not n["params_removed"]) or bool(n.get("f_cosmetic"))
     elif guess == "scope_widening":
         auto = False          # too few labelled examples for a reliable automatic label yet
-    else:                     # functional, removal
+    elif guess == "removal":
+        auto = probs.get("removal", 0) >= 0.6
+    else:                     # functional
         auto = probs.get(guess, 0) >= 0.5 or rt == guess
     if risk_rule(row):
         level = "risky" if S >= 3 else "candidate"

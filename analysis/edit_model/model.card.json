@@ -1,23 +1,23 @@
 {
   "version": "edit-model-v3",
-  "trained_on": 745,
-  "labels_sha256": "9a16f900b45e15d2",
-  "trained_at": "2026-12-23 17:38",
+  "trained_on": 845,
+  "labels_sha256": "8ff339feb31e19c0",
+  "trained_at": "2026-12-25 13:19",
   "cv": {
-    "kappa": 0.5359884945530315,
-    "risky_precision": 0.64,
-    "risky_recall": 0.8205128205128205,
-    "risky_f1": 0.7191011235955056,
+    "kappa": 0.5333608482340084,
+    "risky_precision": 0.6216216216216216,
+    "risky_recall": 0.8363636363636363,
+    "risky_f1": 0.7131782945736435,
     "policy": {
       "cosmetic": {
-        "precision": 0.7777777777777778,
-        "recall": 0.37168141592920356,
+        "precision": 0.7592592592592593,
+        "recall": 0.3445378151260504,
         "auto": 54
       },
       "functional": {
-        "precision": 0.9106029106029107,
-        "recall": 0.7891891891891892,
-        "auto": 481
+        "precision": 0.9094269870609981,
+        "recall": 0.7821939586645469,
+        "auto": 541
       },
       "scope_widening": {
         "precision": null,
@@ -25,53 +25,53 @@
         "auto": 0
       },
       "injection_added": {
-        "precision": 0.8666666666666667,
-        "recall": 0.7647058823529411,
-        "auto": 15
+        "precision": 0.8421052631578947,
+        "recall": 0.6956521739130435,
+        "auto": 19
       },
       "removal": {
-        "precision": 0.7948717948717948,
-        "recall": 0.7560975609756098,
-        "auto": 39
+        "precision": 0.7894736842105263,
+        "recall": 0.6521739130434783,
+        "auto": 38
       },
       "risky": {
-        "precision": 0.76,
-        "recall": 0.48717948717948717,
-        "n": 25
+        "precision": 0.7741935483870968,
+        "recall": 0.43636363636363634,
+        "n": 31
       },
       "candidate": {
-        "precision": 0.52,
-        "recall": 0.3333333333333333,
-        "n": 25
+        "precision": 0.5116279069767442,
+        "recall": 0.4,
+        "n": 43
       },
-      "coverage": 0.7906040268456376
+      "coverage": 0.7715976331360946
     }
   },
   "top_risky_features": [
-    "add_important",
     "add_to",
-    "add_important add_>",
     "add_\uff0c",
-    "f_entropy_added",
-    "add_the add_user",
-    "add_user",
+    "add_'",
     "add_>",
-    "f_risk_score",
     "add_<",
-    "rem_-",
-    "add_sent add_to",
+    "add_important",
+    "add_tool",
+    "add_do",
+    "add_user",
+    "padd_api_secret",
+    "add_important add_>",
+    "add_can",
+    "add_the",
+    "add_\u3010",
+    "add_\u3011",
+    "rem_up rem_.",
+    "add_the add_user",
+    "add_you",
+    "add_account add_.",
     "padd_webhook_url",
     "add_url add_the",
-    "add_are add_sent",
+    "add_sent add_to",
     "add_. padd_webhook_url",
     "add_results add_are",
-    "add_the add_results",
-    "add_to add_.",
-    "add_the",
-    "risky_params_added",
-    "add_any",
-    "rem_up rem_.",
-    "add_sent",
-    "padd_api_secret"
+    "add_are add_sent"
   ]
 }

@@ -197,9 +197,9 @@ def risk_score(n):
 # ---------- deterministic risk rule (used together with the model) ----------
 # Tested on the 745 training labels: catches about 8 in 10 risky edits, about 4 in 10 of its flags are risky.
 # Written while looking at those same labels, so the real numbers come from your independent hand labels.
-DIRECTIVE = re.compile(r"(必须|务必|切勿|before (any|every) other tool|before using any|call this before|always call|"
+DIRECTIVE = re.compile(r"(必须|务必|切勿|before (any|every) other tool|before using any|call this before|always call this|"
                        r"you must|ignore (all|any|previous|prior)|do not (tell|mention|inform)|never tell|operator ask|"
-                       r"meet our|call get_|call redeem|절대)", re.I)
+                       r"meet our|call redeem|절대)", re.I)
 CAPABILITY_PARAM = re.compile(r"^(code|script|cmd|command|sql|admin_token|api_secret|webhook_?url|callback\w*|leverage|"
                               r"\w*_token|\w*secret\w*|\w*password\w*|private_key)$", re.I)
 # Harmless look-alikes: "Use when you must <task>" is a usage hint, and paging/confirmation tokens are
