@@ -1,0 +1,8 @@
+2026-12-26 12:11:41Z INFO    === report started (crawler log file: data/logs/2026-12-26_report.log) ===
+2026-12-26 12:11:42Z INFO    report: servers                  4169
+2026-12-26 12:11:42Z INFO    report: events                   {'new': 6715, 'changed': 10656, 'extra_changed': 2637, 'removed': 459, 'readded': 20}
+2026-12-26 12:11:42Z INFO    report: definition_rows          20028
+2026-12-26 12:11:42Z INFO    report: unique_definitions       13259
+2026-12-26 12:11:42Z INFO    report: duplicate_rows_by_hash   6769
+2026-12-26 12:11:42Z INFO    report: status_changes           1824
+2026-12-26 12:11:42Z INFO    === report finished in 0m01s ===
