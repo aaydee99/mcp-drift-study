@@ -234,8 +234,13 @@ jobs:
           git add data/logs 2>/dev/null || exit 0
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
           git commit -m "logs: processing $DATA_DATE"
-          git pull --rebase --autostash
-          git push
+          # The data is already saved in Releases; a log push that clashes with another run must not fail the job.
+          for i in 1 2 3; do
+            git pull --rebase -X theirs --autostash && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 10
+          done
+          echo "log push skipped after 3 tries (data is safe in Releases)"
 
   llama:
     needs: process
