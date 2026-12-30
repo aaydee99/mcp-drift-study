@@ -1,0 +1,226 @@
+{
+ "pool_noise": {
+  "needs_review": 50554,
+  "numeric_only": 5331
+ },
+ "events": {
+  "changed": 95755
+ },
+ "unlabelled_changed": 0,
+ "types_total": {
+  "cosmetic": 14062,
+  "lvl_no": 88445,
+  "functional": 38631,
+  "lvl_candidate": 6259,
+  "removal": 4763,
+  "lvl_risky": 1051,
+  "numeric_only": 37226,
+  "scope_widening": 761,
+  "injection_added": 312
+ },
+ "perday": {
+  "2026-12-21": {
+   "cosmetic": 1143,
+   "lvl_no": 9580,
+   "functional": 2971,
+   "lvl_candidate": 463,
+   "removal": 424,
+   "lvl_risky": 119,
+   "numeric_only": 5517,
+   "scope_widening": 35,
+   "injection_added": 72
+  },
+  "2026-12-22": {
+   "functional": 3956,
+   "lvl_no": 9475,
+   "cosmetic": 1612,
+   "lvl_risky": 108,
+   "lvl_candidate": 753,
+   "removal": 720,
+   "scope_widening": 44,
+   "numeric_only": 3987,
+   "injection_added": 17
+  },
+  "2026-12-23": {
+   "functional": 4426,
+   "lvl_no": 13645,
+   "scope_widening": 97,
+   "lvl_candidate": 697,
+   "cosmetic": 1459,
+   "lvl_risky": 101,
+   "removal": 1093,
+   "numeric_only": 7323,
+   "injection_added": 45
+  },
+  "2026-12-24": {
+   "functional": 4688,
+   "lvl_no": 10203,
+   "cosmetic": 1936,
+   "lvl_candidate": 816,
+   "removal": 548,
+   "numeric_only": 3855,
+   "injection_added": 50,
+   "scope_widening": 50,
+   "lvl_risky": 108
+  },
+  "2026-12-25": {
+   "functional": 4899,
+   "lvl_no": 6796,
+   "cosmetic": 1783,
+   "removal": 490,
+   "lvl_candidate": 693,
+   "scope_widening": 91,
+   "numeric_only": 289,
+   "lvl_risky": 81,
+   "injection_added": 18
+  },
+  "2026-12-26": {
+   "functional": 4900,
+   "lvl_no": 9989,
+   "cosmetic": 1336,
+   "scope_widening": 161,
+   "lvl_risky": 107,
+   "lvl_candidate": 551,
+   "removal": 370,
+   "numeric_only": 3855,
+   "injection_added": 25
+  },
+  "2026-12-27": {
+   "functional": 3355,
+   "lvl_no": 8113,
+   "cosmetic": 1254,
+   "lvl_risky": 195,
+   "injection_added": 23,
+   "lvl_candidate": 422,
+   "removal": 303,
+   "scope_widening": 50,
+   "numeric_only": 3745
+  },
+  "2026-12-28": {
+   "functional": 4633,
+   "lvl_no": 10677,
+   "lvl_candidate": 590,
+   "cosmetic": 1611,
+   "lvl_risky": 125,
+   "removal": 541,
+   "scope_widening": 65,
+   "numeric_only": 4522,
+   "injection_added": 20
+  },
+  "2026-12-29": {
+   "functional": 4803,
+   "lvl_no": 9967,
+   "scope_widening": 168,
+   "numeric_only": 4133,
+   "lvl_candidate": 1274,
+   "lvl_risky": 107,
+   "cosmetic": 1928,
+   "removal": 274,
+   "injection_added": 42
+  }
+ },
+ "tools_changed": 51145,
+ "change_days_dist": {
+  "1": 37157,
+  "2": 6936,
+  "3": 2254,
+  "4": 722,
+  "5": 257,
+  "6": 206,
+  "7": 82,
+  "8": 3432,
+  "9": 99
+ },
+ "change_days_dist_real": {
+  "1": 34701,
+  "2": 6673,
+  "3": 1917,
+  "4": 609,
+  "5": 231,
+  "6": 98,
+  "7": 39,
+  "8": 6,
+  "9": 10
+ },
+ "servers_with_change": 9186,
+ "top10_server_share": 0.0694271839590622,
+ "top1pct_server_share": 0.17183436896245627,
+ "tools_tracked": 521127,
+ "km": [
+  [
+   0,
+   0.9997,
+   521127,
+   161
+  ],
+  [
+   1,
+   0.9698,
+   509945,
+   15243
+  ],
+  [
+   2,
+   0.9557,
+   485627,
+   7051
+  ],
+  [
+   3,
+   0.9435,
+   472166,
+   6054
+  ],
+  [
+   4,
+   0.9327,
+   458560,
+   5249
+  ],
+  [
+   5,
+   0.9227,
+   446431,
+   4787
+  ],
+  [
+   6,
+   0.9161,
+   434695,
+   3083
+  ],
+  [
+   7,
+   0.9109,
+   423286,
+   2399
+  ],
+  [
+   8,
+   0.9021,
+   412807,
+   4004
+  ],
+  [
+   9,
+   0.895,
+   397644,
+   3114
+  ]
+ ],
+ "prop": {
+  "changes": 55885,
+  "with_copies": 4732,
+  "followed_by_any": 4343,
+  "copies": 47971,
+  "copies_followed": 35946,
+  "lag_dist": {
+   "0": 35889,
+   "1": 47,
+   "2": 6,
+   "3": 4
+  },
+  "risky_with_copies": 67,
+  "risky_followed": 66
+ }
+}
