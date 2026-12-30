@@ -1,0 +1,4 @@
+2026-12-30 12:42:49Z INFO    === snapshot-source started (crawler log file: data/logs/2026-12-30_snapshot-source.log) ===
+2026-12-30 12:43:03Z INFO    source: 31320 packages listed, 20244 with a version not yet captured, doing 1500 this run
+2026-12-30 12:43:56Z INFO    source done: {'changed': 165, 'baseline': 1333, 'failed: not found (404)': 2}
+2026-12-30 12:43:56Z INFO    === snapshot-source finished in 1m07s ===
