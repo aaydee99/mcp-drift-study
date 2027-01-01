@@ -1,0 +1,39 @@
+13:24:12 17,280 events today; 10,764 new definitions; 307 added to the Llama queue
+13:24:12 9,066 changed tools and 283 removed tools today
+13:24:33 Llama to do: 9,054 changes, 0 tools; budget 0 min
+13:24:38 changes: 3,970 numeric-only (no Llama); 5,084 to label as 4,394 unique edits; cap 400 per run, the rest wait for the next run or the Mac
+13:24:38 labelled 0 changes and 0 tools (0 errors); 0 tools still queued for later days
+13:25:04 summary  day: 2027-01-01
+13:25:04 summary  model: llama3.2:3b
+13:25:04 summary  unique_definitions_total: 466201
+13:25:04 summary  new_definitions_today: 10764
+13:25:04 summary  changes_today: 9066
+13:25:04 summary  removed_today: 283
+13:25:04 summary  changes_total: 126798
+13:25:04 summary  tools_labelled_total: 31
+13:25:04 summary  tools_still_queued: 0
+13:25:04 summary  label_benign: 17
+13:25:04 summary  label_suspicious: 14
+13:25:04 summary  change_type_total_numeric_only: 49125
+13:25:04 summary  change_type_total_functional: 46580
+13:25:04 summary  change_type_total_cosmetic: 18484
+13:25:04 summary  change_type_total_removal: 5993
+13:25:04 summary  change_type_total_scope_widening: 1146
+13:25:04 summary  change_type_total_injection_added: 386
+13:25:04 summary  change_type_today_numeric_only: 3977
+13:25:04 summary  change_type_today_functional: 4
+13:25:04 summary  change_type_today_cosmetic: 1
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/base.py:525: InconsistentVersionWarning: Trying to unpickle estimator TfidfTransformer from version 1.9.1 when using version 1.10.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/base.py:525: InconsistentVersionWarning: Trying to unpickle estimator TfidfVectorizer from version 1.9.1 when using version 1.10.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/base.py:525: InconsistentVersionWarning: Trying to unpickle estimator StandardScaler from version 1.9.1 when using version 1.10.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/base.py:525: InconsistentVersionWarning: Trying to unpickle estimator LogisticRegression from version 1.9.1 when using version 1.10.0. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+73,049 unique edits (6,483 numeric-only) -> processed/_pool.jsonl.gz
+labelled 5,084 changes (4,394 unique edits); 997 edits marked needs_review

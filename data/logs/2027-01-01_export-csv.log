@@ -1,0 +1,9 @@
+2027-01-01 13:52:23Z INFO    === export-csv started (crawler log file: data/logs/2027-01-01_export-csv.log) ===
+2027-01-01 13:52:25Z INFO    csv: failures_2027-01-01.csv  rows=32176  9.5 MB
+2027-01-01 13:52:25Z INFO    csv: needs_login_2027-01-01.csv  rows=19749  2.6 MB
+2027-01-01 13:52:25Z INFO    csv: tool_changes_2027-01-01.csv  rows=10815  10.6 MB
+2027-01-01 13:52:25Z INFO    csv: new_tools_2027-01-01.csv  rows=6465  2.6 MB
+2027-01-01 13:52:25Z INFO    csv: registry_status_changes_2027-01-01.csv  rows=1946  0.1 MB
+2027-01-01 13:52:25Z INFO    csv: summary_2027-01-01.csv  rows=49  0.0 MB
+2027-01-01 13:52:27Z INFO    email zip: mcp_drift_2027-01-01.zip  4.1 MB; too big to email (in the release instead): research_changes_llama_2027-01-01.csv.gz
+2027-01-01 13:52:27Z INFO    === export-csv finished in 0m04s ===
